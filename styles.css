@@ -1,8 +1,71 @@
-/*
+.todo-note-tree-view {
+	padding: 4px 0;
+	overflow: auto;
+	height: 100%;
+}
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+.todo-note-tree-empty {
+	padding: 12px 16px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
 
-If your plugin does not need CSS, delete this file.
+.todo-note-tree-row {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px 2px calc(8px + var(--todo-note-depth, 0) * 12px);
+	min-height: 24px;
+	cursor: default;
+}
 
-*/
+.todo-note-tree-row:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+/* Shared gutter: folder chevron or note spacer — keeps titles aligned */
+.todo-note-tree-gutter {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	flex-shrink: 0;
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.todo-note-tree-gutter.is-spacer {
+	cursor: default;
+	pointer-events: none;
+}
+
+.todo-note-tree-folder-name {
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.todo-note-tree-checkbox {
+	flex-shrink: 0;
+	margin: 0 4px 0 2px;
+	cursor: pointer;
+}
+
+.todo-note-tree-note-title {
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+	flex: 1;
+	min-width: 0;
+}
+
+.todo-note-tree-note-title.todo-note-completed {
+	color: var(--text-muted);
+	opacity: 0.55;
+}
