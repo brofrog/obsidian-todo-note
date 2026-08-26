@@ -47,11 +47,15 @@
 - **Privacy**: No network/telemetry unless essential, opt-in, and documented;
   vault-only I/O
 - **Architecture**: Logic outside `main.ts`; modules under `src/`; npm + esbuild
-  bundle to `main.js`
+  bundle to `main.js`; plugin `id` remains `todo-note`
 - **Lifecycle**: All listeners via `register*`; stable command/settings IDs;
   idempotent load/unload
 - **Performance**: Light `onload`; deferred/debounced tree work; justify any
   heavy dependency or desktop-only API
+- **Local dev**: Prefer Dev vault symlink
+  (`~/Documents/Obsidian/Dev/.obsidian/plugins/todo-note`) for verification
+- **Docs**: Obsidian API/platform choices MUST cite or follow Context7
+  `/obsidianmd/obsidian-developer-docs` (not invented APIs)
 - Violations MUST be listed in Complexity Tracking with simpler alternatives
   considered
 
@@ -85,9 +89,12 @@ src/
 └── types.ts
 
 # Release artifacts (generated / root — do not commit main.js)
-manifest.json
+manifest.json            # id/name: todo-note
 styles.css               # optional
 main.js                  # esbuild output
+
+# Local dev (symlink, not committed):
+# ~/Documents/Obsidian/Dev/.obsidian/plugins/todo-note → repo root
 ```
 
 **Structure Decision**: [Document the selected structure and reference the real

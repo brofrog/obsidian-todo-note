@@ -23,7 +23,9 @@ description: "Task list template for feature implementation"
 
 - **Obsidian plugin (this repo)**: `src/` at repository root (`main.ts`,
   `settings.ts`, `commands/`, `ui/`, `utils/`, `types.ts`); release artifacts
-  `manifest.json`, `styles.css`, generated `main.js` at repo root
+  `manifest.json` (id `todo-note`), `styles.css`, generated `main.js` at repo root
+- **Local dev**: symlink
+  `~/Documents/Obsidian/Dev/.obsidian/plugins/todo-note` → repository root
 - **Tests** (if requested): `tests/` at repository root, or colocated `*.test.ts`
 - Paths shown below assume Obsidian plugin layout — adjust based on plan.md
 

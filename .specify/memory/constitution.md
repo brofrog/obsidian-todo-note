@@ -1,24 +1,24 @@
 <!--
 Sync Impact Report
-- Version change: (template placeholders) → 1.0.0
-- Modified principles: N/A (initial ratification from template)
-  - [PRINCIPLE_1_NAME] → I. Todo Note File Tree UX
-  - [PRINCIPLE_2_NAME] → II. Vault-Local Privacy & Compliance
-  - [PRINCIPLE_3_NAME] → III. Modular Plugin Architecture
-  - [PRINCIPLE_4_NAME] → IV. Lifecycle Safety
-  - [PRINCIPLE_5_NAME] → V. Simplicity & Startup Performance
-- Added sections: Technology Stack; Development Workflow
+- Version change: 1.1.0 → 1.2.0
+- Modified principles: none (titles unchanged; no redefinition)
+- Added sections: none (Official API docs guidance folded into Technology
+  Stack + Development Workflow)
 - Removed sections: none
+- Material updates:
+  - Mandate Context7 MCP library `/obsidianmd/obsidian-developer-docs` as
+    primary Obsidian plugin API/docs source for agents and implementers
 - Templates requiring updates:
-  - .specify/templates/plan-template.md ✅ updated (Constitution Check gates + Obsidian src layout)
-  - .specify/templates/spec-template.md ✅ updated (vault/plugin constraint guidance)
-  - .specify/templates/tasks-template.md ✅ updated (Obsidian plugin path conventions)
+  - .specify/templates/plan-template.md ✅ updated (docs gate)
+  - .specify/templates/spec-template.md ✅ unchanged
+  - .specify/templates/tasks-template.md ✅ unchanged
   - .specify/templates/commands/*.md ⚠ pending (directory not present)
-  - AGENTS.md ✅ aligned (no principle conflict; runtime guidance already covers stack)
-  - README.md ⚠ pending (still Sample Plugin copy; product README deferred to feature work)
+  - AGENTS.md ✅ updated (References → Context7)
+  - README.md ⚠ pending (still Sample Plugin copy)
 - Follow-up TODOs:
-  - Rename manifest id/name from sample-plugin when product identity is finalized
+  - Align package.json name with todo-note when convenient
   - Replace README sample content when shipping Todo Note
+  - Replace sample ribbon/notice demo with Todo Note UI
 -->
 
 # Todo Note Constitution
@@ -79,24 +79,55 @@ Rationale: Obsidian startup and mobile constraints punish eager work.
 
 ## Technology Stack
 
+- **Plugin identity**: `manifest.json` `id` and `name` are `todo-note`.
+  After release, `id` MUST NOT change. Plugin folder name under
+  `.obsidian/plugins/` MUST match `id`.
 - **Runtime target**: Obsidian Community Plugin (TypeScript → bundled JS)
 - **Package manager**: npm
 - **Bundler**: esbuild (`esbuild.config.mjs`); production artifacts at
   plugin root: `main.js`, `manifest.json`, optional `styles.css`
-- **Types**: `obsidian` type definitions; Node 18+ LTS for tooling
+- **Node**: tooling requires Node 18+; this machine uses nvm
+  (`nvm use v23.1.0`) for install/build/dev
 - **Lint**: ESLint with `eslint-plugin-obsidianmd`; `npm run lint` MUST
   pass before merge
-- **Manifest**: SemVer in `manifest.json`; never change `id` after release;
-  keep `minAppVersion` accurate; sync `versions.json` on release
+- **Manifest**: SemVer in `manifest.json`; keep `minAppVersion` accurate;
+  sync `versions.json` on release
+- **Official docs (Context7)**: Plugin API, views, vault events, settings,
+  release guidelines, and related Obsidian platform behavior MUST be looked
+  up via Context7 MCP using library ID
+  `/obsidianmd/obsidian-developer-docs` (Obsidian Developer Docs vault).
+  Prefer this over training-data recall or generic web search when choosing
+  APIs or verifying behavior. Canonical site mirror:
+  https://docs.obsidian.md
 - **Base**: forked from [obsidian-sample-plugin](https://github.com/obsidianmd/obsidian-sample-plugin);
-  product identity (id/name/README) MUST be updated before community release
+  sample demo UI (ribbon/notice) is temporary scaffolding until Todo Note
+  features replace it
+
+## Local Development Environment
+
+Local sample-plugin scaffolding is initialized and verified:
+
+- **Dev vault**: `~/Documents/Obsidian/Dev`
+- **Install path**: symlink
+  `~/Documents/Obsidian/Dev/.obsidian/plugins/todo-note` → this repository
+- **Smoke test (passed)**: Obsidian Dev vault shows the left ribbon control
+  from the sample scaffold; activating it shows the notice
+  `This is a notice!`
+- **Dev loop**: `nvm use v23.1.0` → `npm run dev` (esbuild watch) → edit
+  `src/` → Reload Obsidian (or Hot-Reload) → verify in Dev vault
+- Other vaults MUST install/enable separately (copy artifacts or additional
+  symlinks); plugins are per-vault
 
 ## Development Workflow
 
 - Spec → plan → tasks → implement via Speckit commands; Constitution Check
   gates in each plan MUST pass or be justified in Complexity Tracking
-- Manual vault install for verification: copy `main.js`, `manifest.json`,
-  `styles.css` to `<Vault>/.obsidian/plugins/<plugin-id>/`, reload, enable
+- When researching or implementing Obsidian APIs, agents MUST query
+  Context7 (`/obsidianmd/obsidian-developer-docs`) before inventing
+  APIs, view types, or lifecycle patterns
+- Prefer the Local Development Environment symlink for day-to-day
+  verification; do not rely on manual file copies unless installing into
+  a non-Dev vault
 - Prefer stable command IDs via `addCommand`; persist settings with
   `loadData`/`saveData`
 - UI copy: sentence case; clear imperatives; Obsidian style-guide alignment
@@ -112,6 +143,7 @@ amendment date (ISO `YYYY-MM-DD`), and propagate changes to Speckit
 templates and agent guidance (`AGENTS.md` / CLAUDE.md) when gates or
 constraints change. PRs and Speckit plans MUST verify Constitution Check
 compliance; unjustified complexity is rejected. Use `AGENTS.md` as the
-runtime Obsidian plugin development guide alongside this constitution.
+runtime Obsidian plugin development guide alongside this constitution;
+for live API truth, prefer Context7 `/obsidianmd/obsidian-developer-docs`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-08-26 | **Last Amended**: 2026-08-26
+**Version**: 1.2.0 | **Ratified**: 2026-08-26 | **Last Amended**: 2026-08-26
