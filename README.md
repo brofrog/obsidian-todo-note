@@ -75,11 +75,3 @@ Todo Note works **fully offline**. It does not send vault contents, filenames, o
 ## 中文简介
 
 **Todo Note** 在左侧提供独立的「待办笔记树」：在类似文件列表的界面上为每条笔记增加完成勾选，完成状态写入笔记 frontmatter，默认文件列表不受影响。安装后通过丝带图标或命令 **打开待办笔记树** 使用。全程本地离线，无网络上报。
-
-## Publishing (maintainers)
-
-1. Push to [onefishmanx/obsidian-todo-note](https://github.com/onefishmanx/obsidian-todo-note) (default branch must have accurate `manifest.json` + `README.md` + `LICENSE`).
-2. Build (`npm run build`) and create a GitHub **Release** whose tag equals `manifest.json` → `version` (e.g. `1.0.0`, no `v` prefix). Attach `main.js`, `manifest.json`, `styles.css`.
-3. Sign in at [community.obsidian.md](https://community.obsidian.md), link the **onefishmanx** GitHub account, and **Add a plugin** pointing at this repository for review.
-
-Official guide: [Submit your plugin](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin).
