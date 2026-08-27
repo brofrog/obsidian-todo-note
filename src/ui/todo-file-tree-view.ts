@@ -2,6 +2,7 @@ import {
 	ItemView,
 	Menu,
 	Notice,
+	Platform,
 	TAbstractFile,
 	TFile,
 	TFolder,
@@ -469,10 +470,12 @@ export class TodoFileTreeView extends ItemView {
 		if (anchorEl.hasClass('has-active-menu')) {
 			return;
 		}
-		// Match stock File explorer: setNoIcon → checkmarks on the left.
+		// Same as stock File explorer / folder menus: native system menu on desktop.
 		const menu = new Menu();
-		menu.setUseNativeMenu(false);
-		menu.setNoIcon();
+		menu.setUseNativeMenu(Platform.isDesktop);
+		if (!Platform.isDesktop) {
+			menu.setNoIcon();
+		}
 		const current = this.plugin.settings.secondarySort;
 
 		for (const rule of SECONDARY_SORT_RULES) {

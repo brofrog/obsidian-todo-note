@@ -1,7 +1,7 @@
 {
-	"name": "obsidian-sample-plugin",
+	"name": "todo-note",
 	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"description": "Browse vault notes as a todo note tree with completion checkboxes.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
