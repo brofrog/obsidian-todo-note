@@ -1,7 +1,14 @@
-.todo-note-tree-view {
-	padding: 4px 0;
-	overflow: auto;
-	height: 100%;
+/*
+ * Match stock File explorer leaf DOM so core + style plugins apply the same:
+ *   .workspace-leaf-content
+ *     > .nav-header > .nav-buttons-container > .nav-action-button
+ *     > .nav-files-container.todo-note-tree
+ * Do not override .nav-header / .nav-buttons-container layout.
+ */
+
+/* Unused ItemView content pane — tree lives in .nav-files-container. */
+.workspace-leaf-content[data-type='todo-note-file-tree'] > .view-content {
+	display: none;
 }
 
 .todo-note-tree-empty {
@@ -10,62 +17,36 @@
 	font-size: var(--font-ui-small);
 }
 
-.todo-note-tree-row {
-	display: flex;
+/*
+ * Scroll/padding from core `.nav-files-container`.
+ * Keep indentation tokens for tree guides.
+ */
+.todo-note-tree.nav-files-container {
+	--nav-item-children-padding-start: var(--size-2-2);
+	--nav-item-children-margin-start: var(--size-4-3);
+	--nav-indentation-guide-width: var(--indentation-guide-width);
+	--nav-indentation-guide-color: var(--indentation-guide-color);
+}
+
+.todo-note-tree .tree-item-self {
 	align-items: center;
-	gap: 4px;
-	padding: 2px 8px 2px calc(8px + var(--todo-note-depth, 0) * 12px);
-	min-height: 24px;
-	cursor: default;
-}
-
-.todo-note-tree-row:hover {
-	background-color: var(--background-modifier-hover);
-}
-
-/* Shared gutter: folder chevron or note spacer — keeps titles aligned */
-.todo-note-tree-gutter {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 18px;
-	height: 18px;
-	flex-shrink: 0;
-	color: var(--text-muted);
-	cursor: pointer;
-}
-
-.todo-note-tree-gutter.is-spacer {
-	cursor: default;
-	pointer-events: none;
-}
-
-.todo-note-tree-folder-name {
-	font-size: var(--font-ui-small);
-	color: var(--text-normal);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .todo-note-tree-checkbox {
 	flex-shrink: 0;
-	margin: 0 4px 0 2px;
+	margin: 0 var(--size-2-2) 0 0;
 	cursor: pointer;
 }
 
-.todo-note-tree-note-title {
-	font-size: var(--font-ui-small);
-	color: var(--text-normal);
+.todo-note-tree .nav-file-title-content {
+	cursor: pointer;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	cursor: pointer;
-	flex: 1;
 	min-width: 0;
 }
 
-.todo-note-tree-note-title.todo-note-completed {
+.todo-note-tree .nav-file-title-content.todo-note-completed {
 	color: var(--text-muted);
 	opacity: 0.55;
 }

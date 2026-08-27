@@ -1,5 +1,14 @@
 import type { TFile, TFolder } from 'obsidian';
 
+/** Persisted secondary sort menu selection (stable ids). */
+export type SecondarySortRule =
+	| 'name-asc'
+	| 'name-desc'
+	| 'mtime-new'
+	| 'mtime-old'
+	| 'ctime-new'
+	| 'ctime-old';
+
 export interface TreeNoteNode {
 	kind: 'note';
 	path: string;

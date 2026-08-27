@@ -1,19 +1,20 @@
 import { TFile, TFolder, type App } from 'obsidian';
-import type { TreeFolderNode, TreeNode, TreeNoteNode } from '../types';
+import type { SecondarySortRule, TreeFolderNode, TreeNode, TreeNoteNode } from '../types';
 import { isNoteCompleted } from '../completion/frontmatter';
+import { compareSiblings } from './sort';
+
+export type CompletionOverrideLookup = ReadonlyMap<string, boolean>;
 
 function isDotFolder(name: string): boolean {
 	return name.startsWith('.');
 }
 
-function compareNodes(a: TreeNode, b: TreeNode): number {
-	if (a.kind !== b.kind) {
-		return a.kind === 'folder' ? -1 : 1;
-	}
-	return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
-}
-
-function buildFolderNode(app: App, folder: TFolder): TreeFolderNode {
+function buildFolderNode(
+	app: App,
+	folder: TFolder,
+	rule: SecondarySortRule,
+	completionOverrides?: CompletionOverrideLookup,
+): TreeFolderNode {
 	const children: TreeNode[] = [];
 
 	for (const child of folder.children) {
@@ -21,7 +22,7 @@ function buildFolderNode(app: App, folder: TFolder): TreeFolderNode {
 			if (isDotFolder(child.name)) {
 				continue;
 			}
-			children.push(buildFolderNode(app, child));
+			children.push(buildFolderNode(app, child, rule, completionOverrides));
 			continue;
 		}
 		if (child instanceof TFile && child.extension === 'md') {
@@ -30,13 +31,14 @@ function buildFolderNode(app: App, folder: TFolder): TreeFolderNode {
 				path: child.path,
 				name: child.basename,
 				file: child,
-				completed: isNoteCompleted(app, child),
+				completed:
+					completionOverrides?.get(child.path) ?? isNoteCompleted(app, child),
 			};
 			children.push(note);
 		}
 	}
 
-	children.sort(compareNodes);
+	children.sort((a, b) => compareSiblings(a, b, rule));
 
 	return {
 		kind: 'folder',
@@ -48,6 +50,10 @@ function buildFolderNode(app: App, folder: TFolder): TreeFolderNode {
 }
 
 /** Whole-vault tree: folders (incl. empty) + Markdown notes; skips dot-folders. */
-export function buildVaultTodoTree(app: App): TreeFolderNode {
-	return buildFolderNode(app, app.vault.getRoot());
+export function buildVaultTodoTree(
+	app: App,
+	rule: SecondarySortRule,
+	completionOverrides?: CompletionOverrideLookup,
+): TreeFolderNode {
+	return buildFolderNode(app, app.vault.getRoot(), rule, completionOverrides);
 }
