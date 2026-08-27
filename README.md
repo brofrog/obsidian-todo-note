@@ -75,3 +75,19 @@ Todo Note works **fully offline**. It does not send vault contents, filenames, o
 ## 中文简介
 
 **Todo Note** 在左侧提供独立的「待办笔记树」：在类似文件列表的界面上为每条笔记增加完成勾选，完成状态写入笔记 frontmatter，默认文件列表不受影响。安装后通过丝带图标或命令 **打开待办笔记树** 使用。全程本地离线，无网络上报。
+
+## Publishing (maintainers)
+
+1. Bump `version` in `manifest.json` (and `package.json` / `versions.json` as needed). Commit and push to `main`.
+2. Create a git tag that **exactly** matches `manifest.json` → `version` (no leading `v`):
+
+```bash
+git tag 1.0.1
+git push origin 1.0.1
+```
+
+3. GitHub Actions (`.github/workflows/release.yml`) runs `npm ci` + `npm run build`, then publishes a Release with `main.js`, `manifest.json`, `styles.css`. GitHub also attaches Source code zip/tar.gz.
+4. If the tag ≠ manifest version, the workflow **fails** and does not create a Release.
+5. Submit / update the plugin at [community.obsidian.md](https://community.obsidian.md) (link GitHub account `onefishmanx`).
+
+Official guide: [Submit your plugin](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin).

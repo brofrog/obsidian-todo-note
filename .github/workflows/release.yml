@@ -1,50 +1,73 @@
-name: Release Obsidian plugin
+name: Build and Release
+
+# On SemVer tag push (e.g. 1.0.1): npm ci + build + published GitHub Release
+# with main.js, manifest.json, styles.css. GitHub also attaches Source code archives.
+# Tag MUST equal manifest.json "version" (no leading "v") for Obsidian Community plugins.
 
 on:
-    push:
-        tags:
-            - '*'
+  push:
+    tags:
+      - '*.*.*'
 
 jobs:
-    build:
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-            id-token: write
-            attestations: write
-        steps:
-            - uses: actions/checkout@v6
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
 
-            - name: Use Node.js
-              uses: actions/setup-node@v6
-              with:
-                  node-version: 24
-                  cache: 'npm'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-            - name: Build plugin
-              run: |
-                  npm ci
-                  npm run build
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
 
-            - name: Check for optional styles
-              id: styles
-              run: |
-                  [ -f styles.css ] && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
+      - name: Install and build
+        run: |
+          npm ci
+          npm run build
 
-            - name: Attest build provenance
-              uses: actions/attest@v4
-              with:
-                  subject-path: |
-                      main.js
-                      ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+      - name: Verify tag matches manifest version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          MANIFEST_VERSION="$(node -p "require('./manifest.json').version")"
+          echo "tag=${TAG} manifest.version=${MANIFEST_VERSION}"
+          if [ "$TAG" != "$MANIFEST_VERSION" ]; then
+            echo "::error::Git tag '${TAG}' must equal manifest.json version '${MANIFEST_VERSION}' (no leading v)."
+            exit 1
+          fi
 
-            - name: Create release
-              env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-              run: |
-                  tag="${GITHUB_REF#refs/tags/}"
+      - name: Verify plugin artifacts
+        run: |
+          test -f main.js
+          test -f manifest.json
+          test -f styles.css
 
-                  gh release create "$tag" \
-                    --title="$tag" \
-                    --draft \
-                    main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            main.js
+            styles.css
+            manifest.json
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            main.js
+            manifest.json
+            styles.css
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

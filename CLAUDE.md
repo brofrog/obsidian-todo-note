@@ -1,5 +1,5 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/010-todo-note-tree-i18n/plan.md`
+`specs/011-github-action-release/plan.md`
 <!-- SPECKIT END -->
