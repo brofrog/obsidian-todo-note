@@ -1,11 +1,10 @@
 {
 	"id": "todo-note",
-	"name": "todo-note",
+	"name": "Todo Note",
 	"version": "1.0.0",
 	"minAppVersion": "1.8.7",
-	"description": "Browse vault notes as a todo file tree with completion checkboxes.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"description": "Browse vault notes as a todo note tree with completion checkboxes.",
+	"author": "onefishmanx",
+	"authorUrl": "https://github.com/onefishmanx",
 	"isDesktopOnly": false
 }

@@ -1,92 +1,85 @@
-# Obsidian Sample Plugin
+# Todo Note
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+A dedicated **todo note tree** for [Obsidian](https://obsidian.md): browse your vault like the File explorer, with a checkbox on every note so you can mark work done without leaving the sidebar.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+**Repository:** [onefishmanx/obsidian-todo-note](https://github.com/onefishmanx/obsidian-todo-note)
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+## Background
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+Obsidian’s default File explorer is great for files—but it doesn’t treat notes as a todo list. Todo Note adds a separate left-sidebar tree that:
 
-## First time developing plugins?
+- Lists **folders and Markdown notes** (same vault, offline-first)
+- Shows a **checkbox** before each note; completed notes use a muted title style
+- Persists completion in the note’s **frontmatter** (`todo-note-completed`)
+- Mirrors familiar File explorer habits: sort, new note/folder, auto-reveal, expand/collapse, and context menus
 
-Quick starting guide for new plugin devs:
+The stock File explorer is unchanged. Use Todo Note when you want a completion-focused browse surface next to it.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+## Features
 
-## Releasing new releases
+- Open via ribbon icon or command **Open todo note tree** / **打开待办笔记树**
+- Toolbar aligned with File explorer (new note, new folder, sort, auto-reveal, expand/collapse)
+- Row structure compatible with common File explorer CSS themes (`nav-file` / `nav-folder`)
+- Folder and note context menus (rename, delete, copy path, bookmarks, open in new tab, …)
+- English + Chinese UI for plugin-owned labels; other languages fall back to English
+- Desktop and mobile (`isDesktopOnly: false`); requires Obsidian **1.8.7+**
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+## Install
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+### From Community plugins (after publication)
 
-## Adding your plugin to the community plugin list
+1. **Settings → Community plugins → Turn on community plugins** (if needed).
+2. Select **Browse**, search for **Todo Note**.
+3. Select **Install**, then **Enable**.
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+### Manual install (GitHub release)
 
-## How to use
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/onefishmanx/obsidian-todo-note/releases/latest).
+2. Create folder: `<Vault>/.obsidian/plugins/todo-note/`.
+3. Copy the three files into that folder.
+4. Reload Obsidian → **Settings → Community plugins** → enable **Todo Note**.
 
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
+### From source (developers)
 
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+```bash
+npm install
+npm run build
 ```
 
-If you have multiple URLs, you can also do:
+Copy `main.js`, `manifest.json`, and `styles.css` into `<Vault>/.obsidian/plugins/todo-note/`, then reload and enable the plugin.
 
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
-```
+For watch mode during development: `npm run dev`.
 
-## API Documentation
+## Usage
 
-See https://docs.obsidian.md
+1. Select the ribbon **list-todo** icon, or run **Open todo note tree** from the command palette.
+2. Use the toolbar to create notes/folders, change sort order, auto-reveal the active file, or expand/collapse the tree.
+3. Select the checkbox to mark a note complete (or incomplete). Completion is stored in that note’s frontmatter.
+4. Select a note row to open it; right-click folders or notes for File explorer–style actions.
+
+## Privacy
+
+Todo Note works **fully offline**. It does not send vault contents, filenames, or analytics to any network service. It only reads and writes inside your vault and the plugin’s local data.
+
+## Requirements
+
+- Obsidian `minAppVersion`: **1.8.7**
+- Plugin id: `todo-note` (do not rename after release)
+
+## License
+
+0BSD — see [LICENSE](./LICENSE).
+
+---
+
+## 中文简介
+
+**Todo Note** 在左侧提供独立的「待办笔记树」：在类似文件列表的界面上为每条笔记增加完成勾选，完成状态写入笔记 frontmatter，默认文件列表不受影响。安装后通过丝带图标或命令 **打开待办笔记树** 使用。全程本地离线，无网络上报。
+
+## Publishing (maintainers)
+
+1. Push to [onefishmanx/obsidian-todo-note](https://github.com/onefishmanx/obsidian-todo-note) (default branch must have accurate `manifest.json` + `README.md` + `LICENSE`).
+2. Build (`npm run build`) and create a GitHub **Release** whose tag equals `manifest.json` → `version` (e.g. `1.0.0`, no `v` prefix). Attach `main.js`, `manifest.json`, `styles.css`.
+3. Sign in at [community.obsidian.md](https://community.obsidian.md), link the **onefishmanx** GitHub account, and **Add a plugin** pointing at this repository for review.
+
+Official guide: [Submit your plugin](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin).
