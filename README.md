@@ -2,6 +2,9 @@
 
 A dedicated **todo note tree** for [Obsidian](https://obsidian.md): browse your vault like the File explorer, with a checkbox on every note so you can mark work done without leaving the sidebar.
 
+<img width="2096" height="814" alt="image" src="https://github.com/user-attachments/assets/9f685255-84b3-44e8-84eb-9aebd994a8ac" />
+
+
 **Repository:** [onefishmanx/obsidian-todo-note](https://github.com/onefishmanx/obsidian-todo-note)
 
 ## Background
