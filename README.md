@@ -26,7 +26,11 @@ The stock File explorer is unchanged. Use Todo Note when you want a completion-f
 - English + Chinese UI for plugin-owned labels; other languages fall back to English
 - Desktop and mobile (`isDesktopOnly: false`); requires Obsidian **1.8.7+**
 
+
+
 ## Install
+
+
 
 ### From Community plugins (after publication)
 
@@ -34,12 +38,16 @@ The stock File explorer is unchanged. Use Todo Note when you want a completion-f
 2. Select **Browse**, search for **Todo Note**.
 3. Select **Install**, then **Enable**.
 
+
+
 ### Manual install (GitHub release)
 
 1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/onefishmanx/obsidian-todo-note/releases/latest).
 2. Create folder: `<Vault>/.obsidian/plugins/todo-note/`.
 3. Copy the three files into that folder.
 4. Reload Obsidian → **Settings → Community plugins** → enable **Todo Note**.
+
+
 
 ### From source (developers)
 
@@ -54,12 +62,16 @@ For watch mode during development: `npm run dev`.
 
 ## Usage
 
+
+
 ### Desktop
 
 1. Select the ribbon **list-todo** icon, or run **Open todo note tree** from the command palette.
 2. Use the toolbar to create notes/folders, change sort order, auto-reveal the active file, or expand/collapse the tree.
 3. Select the checkbox to mark a note complete (or incomplete). Completion is stored in that note’s frontmatter.
 4. Select a note row to open it; right-click folders or notes for File explorer–style actions.
+
+
 
 ### Mobile
 
@@ -84,17 +96,21 @@ Todo Note works **fully offline**. It does not send vault contents, filenames, o
 - Obsidian `minAppVersion`: **1.8.7**
 - Plugin id: `todo-note` (do not rename after release)
 
+
+
 ## License
 
 0BSD — see [LICENSE](./LICENSE).
 
 ---
 
+
+
 ## 中文简介
 
 **Todo Note** 提供独立的「待办笔记树」：在类似文件列表的界面上为每条笔记增加完成勾选，完成状态写入笔记 frontmatter，默认文件列表不受影响。体验类似 Joplin 的Todo Note
 
-- **桌面端**：丝带 **list-todo** 图标，或命令面板 **打开待办笔记树**。
+- **桌面端**：左侧功能区open todo note tree 图标，或命令面板 **打开待办笔记树**。
 - **移动端**：从屏幕顶部**下拉**打开命令面板，搜索 **todo note**，点击 **Todo Note: 打开待办笔记树**；树会出现在左侧抽屉，与「文件」同级切换。
 
 全程本地离线，无网络上报。
