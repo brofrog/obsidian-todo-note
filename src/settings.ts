@@ -6,6 +6,7 @@ export interface TodoNoteSettings {
 	/** When true, reveal the active file in the Todo tree (default off). */
 	autoReveal: boolean;
 	quickCreateEnabled: boolean;
+	quickCreateAllFolders: boolean;
 	quickCreateFolders: string[];
 	/** null means the whole vault; otherwise include descendants of these paths. */
 	checkboxFolders: string[] | null;
@@ -18,6 +19,7 @@ export const DEFAULT_SETTINGS: TodoNoteSettings = {
 	secondarySort: 'name-asc',
 	autoReveal: false,
 	quickCreateEnabled: true,
+	quickCreateAllFolders: false,
 	quickCreateFolders: ['待办'],
 	checkboxFolders: ['待办'],
 	newNoteMode: 'inline-title',
@@ -61,6 +63,7 @@ export function normalizeSettings(value: unknown): TodoNoteSettings {
 		secondarySort: coerceSecondarySort(raw.secondarySort),
 		autoReveal: coerceAutoReveal(raw.autoReveal),
 		quickCreateEnabled: typeof raw.quickCreateEnabled === 'boolean' ? raw.quickCreateEnabled : true,
+		quickCreateAllFolders: typeof raw.quickCreateAllFolders === 'boolean' ? raw.quickCreateAllFolders : false,
 		quickCreateFolders: folderPaths(raw.quickCreateFolders, DEFAULT_SETTINGS.quickCreateFolders),
 		checkboxFolders: raw.checkboxFolders === null ? null : folderPaths(raw.checkboxFolders, ['待办']),
 		newNoteMode: raw.newNoteMode === 'prompt' || raw.newNoteMode === 'command' ? raw.newNoteMode : 'inline-title',

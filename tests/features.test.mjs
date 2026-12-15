@@ -288,3 +288,33 @@ test('dispatched plugin exception is reported without a second native note', asy
   assert.equal(writes, 0);
   assert.ok(Notice.messages.at(-1).includes('plugin error'));
 });
+
+test('all-folder option preserves selected folders across save/reload and defaults off for old settings', () => {
+  const old = { quickCreateFolders: ['待办', '项目/收件箱'], checkboxFolders: ['待办'], customFlag: 'keep' };
+  const settings = normalizeSettings(old);
+  assert.equal(settings.quickCreateAllFolders, false);
+  assert.equal(normalizeSettings({ quickCreateAllFolders: 'true' }).quickCreateAllFolders, false);
+  settings.quickCreateAllFolders = true;
+  const restored = normalizeSettings(JSON.parse(JSON.stringify(settings)));
+  assert.equal(restored.quickCreateAllFolders, true);
+  assert.deepEqual(restored.quickCreateFolders, old.quickCreateFolders);
+  assert.deepEqual(restored.checkboxFolders, old.checkboxFolders);
+  assert.equal(restored.customFlag, 'keep');
+});
+
+test('all-folder buttons include arbitrary and nested folders; master off and selected mode still apply', () => {
+  const settings = normalizeSettings({ quickCreateAllFolders: true, quickCreateFolders: ['待办'] });
+  for (const path of ['待办', '临时', 'NAS', '项目/子目录', '新文件夹']) {
+    const row = new MockElement(); let toggles = 0; let creates = 0;
+    row.addEventListener('click', () => toggles++);
+    const button = addFolderCreateButton(row, path, settings, () => creates++);
+    assert.ok(button, path);
+    button.fire('click'); assert.equal(creates, 1); assert.equal(toggles, 0);
+  }
+  settings.quickCreateEnabled = false;
+  assert.equal(addFolderCreateButton(new MockElement(), '待办', settings, () => {}), null);
+  settings.quickCreateEnabled = true;
+  settings.quickCreateAllFolders = false;
+  assert.equal(addFolderCreateButton(new MockElement(), '项目/子目录', settings, () => {}), null);
+  assert.ok(addFolderCreateButton(new MockElement(), '待办', settings, () => {}));
+});

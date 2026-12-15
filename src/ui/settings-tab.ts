@@ -18,15 +18,23 @@ export class TodoNoteSettingTab extends PluginSettingTab {
 		};
 		new Setting(containerEl)
 			.setName(pluginT('Folder new note button', '文件夹新建笔记按钮'))
-			.setDesc(pluginT('Show a plus button beside selected folders.', '在指定文件夹右侧显示加号按钮。'))
+			.setDesc(pluginT('Show a plus button beside folders.', '在文件夹右侧显示加号按钮。'))
 			.addToggle((toggle) => toggle.setValue(settings.quickCreateEnabled).onChange(async (value) => {
 				settings.quickCreateEnabled = value;
 				await save();
 			}));
 		new Setting(containerEl)
+			.setName(pluginT('New note button in all folders', '所有文件夹显示新建按钮'))
+			.setDesc(pluginT('Include every folder and subfolder. Turning this off restores your selected folder list.', '为每个文件夹及子文件夹显示加号。关闭后恢复下方指定的文件夹列表。'))
+			.addToggle((toggle) => toggle.setValue(settings.quickCreateAllFolders).onChange(async (value) => {
+				settings.quickCreateAllFolders = value;
+				await save();
+				this.display();
+			}));
+		new Setting(containerEl)
 			.setName(pluginT('Folders with a button', '显示按钮的文件夹'))
 			.setDesc(pluginT('One exact vault-relative path per line; e.g. 待办 or Projects/Inbox. No automatic descendants.', '每行一个仓库内完整相对路径，如“待办”或“项目/收件箱”；不自动包含子文件夹。'))
-			.addTextArea((text) => text.setValue(settings.quickCreateFolders.join('\n')).onChange(async (value) => {
+			.addTextArea((text) => text.setDisabled(settings.quickCreateAllFolders).setValue(settings.quickCreateFolders.join('\n')).onChange(async (value) => {
 				settings.quickCreateFolders = folderPaths(value.split('\n'));
 				await save();
 			}));

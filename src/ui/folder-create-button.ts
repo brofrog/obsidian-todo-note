@@ -5,7 +5,7 @@ import { pluginT } from '../i18n';
 export function addFolderCreateButton(
 	row: HTMLElement, path: string, settings: TodoNoteSettings, create: () => void,
 ): HTMLButtonElement | null {
-	if (!settings.quickCreateEnabled || !settings.quickCreateFolders.includes(path)) return null;
+	if (!settings.quickCreateEnabled || (!settings.quickCreateAllFolders && !settings.quickCreateFolders.includes(path))) return null;
 	const button = row.createEl('button', {
 		cls: 'todo-note-folder-create clickable-icon',
 		attr: {
