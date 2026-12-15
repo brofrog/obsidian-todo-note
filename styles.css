@@ -59,12 +59,24 @@
 	text-overflow: ellipsis;
 }
 
+/* Remove the action from flex sizing so it cannot increase folder row height. */
+.todo-note-tree .nav-folder-title:has(> .todo-note-folder-create) {
+	position: relative;
+	padding-inline-end: 40px;
+}
+
 .todo-note-tree .todo-note-folder-create {
+	position: absolute;
+	inset-inline-end: 0;
+	top: 0;
+	height: 100%;
+	box-sizing: border-box;
+	width: 32px;
 	flex: 0 0 auto;
 	min-width: 32px;
-	min-height: 32px;
-	margin-inline-start: 8px;
-	padding: 6px;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
 	border: none;
 	box-shadow: none;
 	color: var(--text-muted);
@@ -72,9 +84,13 @@
 }
 
 .is-mobile .todo-note-tree .todo-note-folder-create {
+	width: 44px;
 	min-width: 44px;
-	min-height: 44px;
-	margin-inline-start: 8px;
+	min-height: 0;
+}
+
+.is-mobile .todo-note-tree .nav-folder-title:has(> .todo-note-folder-create) {
+	padding-inline-end: 52px;
 }
 
 .todo-note-tree .todo-note-tree-checkbox[hidden] {
