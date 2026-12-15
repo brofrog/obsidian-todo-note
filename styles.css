@@ -50,3 +50,38 @@
 	color: var(--text-muted);
 	opacity: 0.55;
 }
+
+/* Always visible, including on touch screens; a real button supports keyboard. */
+.todo-note-tree .nav-folder-title-content {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.todo-note-tree .todo-note-folder-create {
+	flex: 0 0 auto;
+	min-width: 32px;
+	min-height: 32px;
+	margin-inline-start: 8px;
+	padding: 6px;
+	border: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	touch-action: manipulation;
+}
+
+.is-mobile .todo-note-tree .todo-note-folder-create {
+	min-width: 44px;
+	min-height: 44px;
+	margin-inline-start: 8px;
+}
+
+.todo-note-tree .todo-note-tree-checkbox[hidden] {
+	display: none;
+}
+
+.todo-note-name-input {
+	width: 100%;
+	margin-block-end: 12px;
+}

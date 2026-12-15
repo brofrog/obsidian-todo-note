@@ -1,0 +1,85 @@
+import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
+import type TodoNotePlugin from '../main';
+import { folderPaths } from '../settings';
+import { pluginT } from '../i18n';
+import { availableCreateCommands } from './external-create-command';
+
+// Keep the imperative API for the existing Obsidian 1.8.7 minimum.
+export class TodoNoteSettingTab extends PluginSettingTab {
+	constructor(app: App, private readonly plugin: TodoNotePlugin) { super(app, plugin); }
+
+	display(): void {
+		const { containerEl } = this;
+		containerEl.empty();
+		const settings = this.plugin.settings;
+		const save = async (): Promise<void> => {
+			try { await this.plugin.saveSettings(); }
+			catch (error) { new Notice(pluginT('Could not save settings: ', '无法保存设置：') + String(error)); }
+		};
+		new Setting(containerEl)
+			.setName(pluginT('Folder new note button', '文件夹新建笔记按钮'))
+			.setDesc(pluginT('Show a plus button beside selected folders.', '在指定文件夹右侧显示加号按钮。'))
+			.addToggle((toggle) => toggle.setValue(settings.quickCreateEnabled).onChange(async (value) => {
+				settings.quickCreateEnabled = value;
+				await save();
+			}));
+		new Setting(containerEl)
+			.setName(pluginT('Folders with a button', '显示按钮的文件夹'))
+			.setDesc(pluginT('One exact vault-relative path per line; e.g. 待办 or Projects/Inbox. No automatic descendants.', '每行一个仓库内完整相对路径，如“待办”或“项目/收件箱”；不自动包含子文件夹。'))
+			.addTextArea((text) => text.setValue(settings.quickCreateFolders.join('\n')).onChange(async (value) => {
+				settings.quickCreateFolders = folderPaths(value.split('\n'));
+				await save();
+			}));
+		new Setting(containerEl)
+			.setName(pluginT('Checkboxes in all folders', '所有文件夹显示勾选框'))
+			.setDesc(pluginT('Turning this off limits checkboxes; stored completion is never removed.', '关闭后仅指定范围显示勾选框；不会删除已有完成状态。'))
+			.addToggle((toggle) => toggle.setValue(settings.checkboxFolders === null).onChange(async (value) => {
+				settings.checkboxFolders = value ? null : ['待办'];
+				await save();
+				this.display();
+			}));
+		if (settings.checkboxFolders !== null) {
+			new Setting(containerEl)
+				.setName(pluginT('Checkbox folders', '勾选框文件夹'))
+				.setDesc(pluginT('One path per line, including its descendants. Empty hides all checkboxes.', '每行一个路径，包含其所有子文件夹。留空则隐藏全部勾选框。'))
+				.addTextArea((text) => text.setValue(settings.checkboxFolders?.join('\n') ?? '').onChange(async (value) => {
+					settings.checkboxFolders = folderPaths(value.split('\n'));
+					await save();
+				}));
+		}
+		new Setting(containerEl)
+			.setName(pluginT('New note title entry', '新建笔记标题输入方式'))
+			.addDropdown((dropdown) => dropdown
+				.addOption('inline-title', pluginT('Open and select inline title', '打开并选中页内标题'))
+				.addOption('prompt', pluginT('Enter title before creating', '先输入标题再创建'))
+				.addOption('command', pluginT('Use Create Note in Folder command', '调用 Create Note in Folder 命令'))
+				.setValue(settings.newNoteMode).onChange(async (value) => {
+					settings.newNoteMode = value === 'prompt' || value === 'command' ? value : 'inline-title';
+					await save();
+					this.display();
+				}));
+		if (settings.newNoteMode !== 'command') return;
+		const commands = availableCreateCommands(this.app);
+		new Setting(containerEl)
+			.setName(pluginT('Refresh available commands', '刷新可用命令'))
+			.setDesc(pluginT('Map each target folder to its configured command. Commands choose their own destination; verify it in Create Note in Folder.', '为目标文件夹选择已配置的命令。实际目的地由该插件决定，请先核对其配置。未映射时会提示，不会擅自新建。'))
+			.addButton((button) => button.setButtonText(pluginT('Refresh', '刷新')).onClick(() => this.display()));
+		if (Object.keys(commands).length === 0) {
+			containerEl.createEl('p', { text: pluginT('Enable Create Note in Folder and configure its folder commands first.', '请先启用 Create Note in Folder 并配置文件夹命令。') });
+		}
+		const folders = new Set([...settings.quickCreateFolders, ...this.app.vault.getAllFolders(true).map((folder) => folder.path)]);
+		for (const path of folders) {
+			new Setting(containerEl).setName(path).addDropdown((dropdown) => {
+				dropdown.addOption('', pluginT('Not configured', '未配置'));
+				for (const [id, name] of Object.entries(commands)) dropdown.addOption(id, name);
+				const saved = settings.folderCommands[path] ?? '';
+				if (saved && !commands[saved]) dropdown.addOption(saved, pluginT(`Unavailable: ${saved}`, `不可用：${saved}`));
+				dropdown.setValue(saved).onChange(async (value) => {
+					if (value) settings.folderCommands[path] = value;
+					else delete settings.folderCommands[path];
+					await save();
+				});
+			});
+		}
+	}
+}

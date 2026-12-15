@@ -7,17 +7,18 @@ import {
 import { openTodoFileTree } from './commands/open-todo-tree';
 import { TodoFileTreeView } from './ui/todo-file-tree-view';
 import {
-	coerceAutoReveal,
-	coerceSecondarySort,
 	DEFAULT_SETTINGS,
+	normalizeSettings,
 	type TodoNoteSettings,
 } from './settings';
+import { TodoNoteSettingTab } from './ui/settings-tab';
 
 export default class TodoNotePlugin extends Plugin {
 	settings: TodoNoteSettings = { ...DEFAULT_SETTINGS };
 
 	async onload() {
 		await this.loadSettings();
+		this.addSettingTab(new TodoNoteSettingTab(this.app, this));
 
 		this.registerView(
 			VIEW_TYPE_TODO_FILE_TREE,
@@ -44,16 +45,13 @@ export default class TodoNotePlugin extends Plugin {
 	onunload() {}
 
 	async loadSettings(): Promise<void> {
-		const raw = (await this.loadData()) as Partial<TodoNoteSettings> | null;
-		this.settings = {
-			...DEFAULT_SETTINGS,
-			...raw,
-			secondarySort: coerceSecondarySort(raw?.secondarySort),
-			autoReveal: coerceAutoReveal(raw?.autoReveal),
-		};
+		this.settings = normalizeSettings(await this.loadData());
 	}
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_TODO_FILE_TREE)) {
+			if (leaf.view instanceof TodoFileTreeView) leaf.view.refreshSettings();
+		}
 	}
 }

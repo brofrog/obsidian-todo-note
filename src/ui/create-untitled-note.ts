@@ -10,7 +10,7 @@ export function nextUntitledNotePath(parent: TFolder): string {
 	const taken = new Set(
 		parent.children.map((child) => child.name.toLowerCase()),
 	);
-	const prefix = parent.path ? `${parent.path}/` : '';
+	const prefix = parent.isRoot() ? '' : `${parent.path}/`;
 
 	const fileName0 = `${base}.md`;
 	if (!taken.has(fileName0.toLowerCase())) {

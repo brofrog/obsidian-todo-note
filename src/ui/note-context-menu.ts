@@ -1,3 +1,4 @@
+import { extendFileMenu } from './file-menu';
 import {
 	App,
 	CapacitorAdapter,
@@ -9,6 +10,7 @@ import {
 	Platform,
 	TFile,
 	TFolder,
+	type WorkspaceLeaf,
 } from 'obsidian';
 import {
 	getMenuBookmarkLabel,
@@ -75,6 +77,7 @@ export function showNoteContextMenu(
 	file: TFile,
 	evt: MouseEvent,
 	handlers: NoteContextMenuHandlers,
+	leaf?: WorkspaceLeaf,
 ): void {
 	const menu = new Menu();
 	menu.setUseNativeMenu(Platform.isDesktop);
@@ -190,6 +193,7 @@ export function showNoteContextMenu(
 			});
 	});
 
+	extendFileMenu(app, menu, file, leaf);
 	menu.showAtMouseEvent(evt);
 }
 

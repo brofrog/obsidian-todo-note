@@ -6,6 +6,12 @@ A dedicated **todo note tree** for [Obsidian](https://obsidian.md): browse your 
 
 **Repository:** [onefishmanx/obsidian-todo-note](https://github.com/onefishmanx/obsidian-todo-note)
 
+## 1.1.0 开发分支升级
+
+新增第三方文件菜单兼容、指定文件夹“＋”按钮和三种新建标题输入方式。安卓下载、覆盖安装、设置、真机测试和回退步骤见 [中文升级说明](docs/安卓升级与验证.md)。
+
+本地构建安装包：`npm ci && npm test && npm run lint && npm run package`，输出 `dist/todo-note-1.1.0.zip`。GitHub Actions 分支构建提供可下载的 `todo-note-installation` ZIP。
+
 ## Background
 
 Obsidian’s default File explorer is great for files—but it doesn’t treat notes as a todo list. Todo Note adds a separate left-sidebar tree that:

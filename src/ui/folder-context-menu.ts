@@ -1,3 +1,4 @@
+import { extendFileMenu } from './file-menu';
 import {
 	App,
 	CapacitorAdapter,
@@ -8,6 +9,7 @@ import {
 	Notice,
 	Platform,
 	TFolder,
+	type WorkspaceLeaf,
 } from 'obsidian';
 import {
 	getMenuBookmarkLabel,
@@ -69,14 +71,15 @@ export interface FolderContextMenuHandlers {
 }
 
 /**
- * Core File explorer–parity folder context menu (no community `file-menu`
- * injections). Desktop uses native menus so Copy path submenu opens sideways.
+ * File explorer–parity folder context menu with community `file-menu`
+ * extensions. Desktop uses native menus so Copy path submenu opens sideways.
  */
 export function showFolderContextMenu(
 	app: App,
 	folder: TFolder,
 	evt: MouseEvent,
 	handlers: FolderContextMenuHandlers,
+	leaf?: WorkspaceLeaf,
 ): void {
 	const menu = new Menu();
 	// Native menus: submenu flies out to the right (stock File explorer).
@@ -188,6 +191,7 @@ export function showFolderContextMenu(
 		});
 	}
 
+	extendFileMenu(app, menu, folder, leaf);
 	menu.showAtMouseEvent(evt);
 }
 

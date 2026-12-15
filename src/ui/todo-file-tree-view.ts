@@ -27,7 +27,12 @@ import { buildVaultTodoTree } from '../tree/vault-tree';
 import type { SecondarySortRule, TreeFolderNode, TreeNode, TreeNoteNode } from '../types';
 import type TodoNotePlugin from '../main';
 import { nextUntitledFolderPath, nextUntitledRootFolderName } from './create-untitled-folder';
-import { nextUntitledNotePath } from './create-untitled-note';
+import { createNoteInFolder } from './create-note';
+import { NoteNameModal } from './note-name-modal';
+import { executeCreateCommand } from './external-create-command';
+import { addFolderCreateButton } from './folder-create-button';
+import { showsCheckbox } from '../settings';
+import { pluginT } from '../i18n';
 import { showFolderContextMenu } from './folder-context-menu';
 import { showNoteContextMenu } from './note-context-menu';
 
@@ -61,6 +66,7 @@ export class TodoFileTreeView extends ItemView {
 	private pendingRenamePath: string | null = null;
 	/** Skip vault create/rename remounts that would abort inline rename. */
 	private suppressTreeRefreshPaths = new Set<string>();
+	private creatingNote = false;
 	private renameSession: { path: string; originalName: string } | null = null;
 
 	constructor(leaf: WorkspaceLeaf, plugin: TodoNotePlugin) {
@@ -204,35 +210,19 @@ export class TodoFileTreeView extends ItemView {
 		return btn;
 	}
 
+	/** Settings refresh does not interrupt an active inline rename. */
+	refreshSettings(): void {
+		this.syncAutoRevealButton();
+		if (this.treeRootEl && !this.renameSession) this.renderTree();
+	}
+
 	private async createNewNote(): Promise<void> {
+		const selected = this.selectedFolderPath
+			? this.app.vault.getAbstractFileByPath(this.selectedFolderPath) : null;
 		const active = this.app.workspace.getActiveFile();
-		const parent = this.app.fileManager.getNewFileParent(active?.path ?? '');
-		const path = nextUntitledNotePath(parent);
-		this.suppressTreeRefreshPaths.add(path);
-		this.clearScheduledRefresh();
-		try {
-			const file = await this.app.vault.create(path, '');
-			this.suppressTreeRefreshPaths.add(file.path);
-			this.expandAncestorsForPath(file.path);
-			this.selectedFolderPath = null;
-			this.pendingRenamePath = file.path;
-			this.activeFilePath = file.path;
-			await this.openNote(file);
-			this.clearScheduledRefresh();
-			// Single remount after open so rename focus wins over the editor.
-			if (this.pendingRenamePath === file.path) {
-				this.renderTree();
-			}
-			window.setTimeout(() => {
-				this.suppressTreeRefreshPaths.delete(path);
-				this.suppressTreeRefreshPaths.delete(file.path);
-			}, SELF_WRITE_SUPPRESS_MS);
-		} catch (err) {
-			this.suppressTreeRefreshPaths.delete(path);
-			const message = err instanceof Error ? err.message : String(err);
-			new Notice(`Could not create note: ${message}`);
-			console.error('todo-note: create note failed', err);
-		}
+		const parent = selected instanceof TFolder ? selected
+			: this.app.fileManager.getNewFileParent(active?.path ?? '');
+		await this.createNewNoteInFolder(parent);
 	}
 
 	private async createNewFolder(): Promise<void> {
@@ -240,34 +230,42 @@ export class TodoFileTreeView extends ItemView {
 		await this.createFolderAtPath(name);
 	}
 
-	/** Create untitled note under a specific folder (context menu). */
+	/** All new-note entry points share the selected title-entry policy. */
 	private async createNewNoteInFolder(parent: TFolder): Promise<void> {
-		const path = nextUntitledNotePath(parent);
-		this.suppressTreeRefreshPaths.add(path);
+		if (this.creatingNote) return;
+		if (this.plugin.settings.newNoteMode === 'prompt') {
+			new NoteNameModal(this.app, (name) => this.createAndOpenNote(parent, name)).open();
+			return;
+		}
+		try {
+			if (this.plugin.settings.newNoteMode === 'command') {
+				const id = this.plugin.settings.folderCommands[parent.path] ?? '';
+				if (!executeCreateCommand(this.app, id)) {
+					new Notice(pluginT('Configure an available Create Note in Folder command for this folder in Todo Note settings.', '请在 Todo Note 设置中为此文件夹配置可用的 Create Note in Folder 命令。'));
+				}
+				return;
+			}
+			await this.createAndOpenNote(parent);
+		} catch (error) {
+			new Notice(pluginT('Could not create or open note: ', '无法创建或打开笔记：') + String(error));
+		}
+	}
+
+	private async createAndOpenNote(parent: TFolder, name?: string): Promise<void> {
+		if (this.creatingNote) return;
+		this.creatingNote = true;
 		this.clearScheduledRefresh();
 		try {
-			const file = await this.app.vault.create(path, '');
-			this.suppressTreeRefreshPaths.add(file.path);
-			const parentKey = parent.path === '' ? '/' : parent.path;
-			this.expanded.add(parentKey);
-			this.expandAncestorsForPath(file.path);
-			this.selectedFolderPath = null;
-			this.pendingRenamePath = file.path;
+			const { file, titleFocused } = await createNoteInFolder(this.app, parent, name);
 			this.activeFilePath = file.path;
-			await this.openNote(file);
-			this.clearScheduledRefresh();
-			if (this.pendingRenamePath === file.path) {
-				this.renderTree();
+			if (name === undefined && !titleFocused) {
+				new Notice(pluginT('Note created. Tap its title to rename, or use “Enter title before creating” in Todo Note settings.', '笔记已创建。请点按标题重命名，或在 Todo Note 设置中改用“先输入标题再创建”。'));
 			}
-			window.setTimeout(() => {
-				this.suppressTreeRefreshPaths.delete(path);
-				this.suppressTreeRefreshPaths.delete(file.path);
-			}, SELF_WRITE_SUPPRESS_MS);
-		} catch (err) {
-			this.suppressTreeRefreshPaths.delete(path);
-			const message = err instanceof Error ? err.message : String(err);
-			new Notice(`Could not create note: ${message}`);
-			console.error('todo-note: create note failed', err);
+		} finally {
+			this.creatingNote = false;
+			this.clearScheduledRefresh();
+			// Preserve folder expansion state, including when + is tapped.
+			if (this.treeRootEl?.isConnected) this.renderTree();
 		}
 	}
 
@@ -544,6 +542,7 @@ export class TodoFileTreeView extends ItemView {
 					this.plugin.settings.autoReveal &&
 					file &&
 					!this.pendingRenamePath &&
+					!this.creatingNote &&
 					!this.renameSession
 				) {
 					this.revealFile(file);
@@ -561,13 +560,13 @@ export class TodoFileTreeView extends ItemView {
 
 	private scheduleRefresh(): void {
 		// Remounting mid-rename detaches the input and exits rename mode.
-		if (this.renameSession || this.pendingRenamePath) {
+		if (this.creatingNote || this.renameSession || this.pendingRenamePath) {
 			return;
 		}
 		this.clearScheduledRefresh();
 		this.refreshTimer = window.setTimeout(() => {
 			this.refreshTimer = null;
-			if (this.renameSession || this.pendingRenamePath) {
+			if (this.creatingNote || this.renameSession || this.pendingRenamePath) {
 				return;
 			}
 			this.renderTree();
@@ -683,13 +682,17 @@ export class TodoFileTreeView extends ItemView {
 				onNewNote: (folder) => this.createNewNoteInFolder(folder),
 				onNewFolder: (folder) => this.createNewFolderInParent(folder),
 				onRename: (folder) => this.requestFolderRename(folder),
-			});
+			}, this.leaf);
 		});
 
 		const displayName = node.name === '/' ? this.app.vault.getName() : node.name;
 		const innerEl = selfEl.createDiv({
 			cls: 'tree-item-inner nav-folder-title-content',
 			text: displayName,
+		});
+
+		addFolderCreateButton(selfEl, node.path, this.plugin.settings, () => {
+			void this.createNewNoteInFolder(node.folder);
 		});
 
 		if (isExpanded) {
@@ -805,7 +808,8 @@ export class TodoFileTreeView extends ItemView {
 	}
 
 	private renderNote(parentEl: HTMLElement, node: TreeNoteNode): void {
-		const completed = node.completed;
+		const inScope = showsCheckbox(node.path, this.plugin.settings.checkboxFolders);
+		const completed = inScope && node.completed;
 		// Stock File explorer: tree-item nav-file (+ title classes).
 		const itemEl = parentEl.createDiv({
 			cls: 'tree-item nav-file',
@@ -825,6 +829,8 @@ export class TodoFileTreeView extends ItemView {
 			attr: { 'aria-label': `Mark ${node.name} complete` },
 		});
 		checkbox.checked = completed;
+		checkbox.hidden = !inScope;
+		checkbox.disabled = !inScope;
 
 		const titleEl = selfEl.createDiv({
 			cls: 'tree-item-inner nav-file-title-content',
@@ -862,7 +868,7 @@ export class TodoFileTreeView extends ItemView {
 			this.syncActiveHighlight();
 			showNoteContextMenu(this.app, node.file, evt, {
 				onRename: (file) => this.requestNoteRename(file),
-			});
+			}, this.leaf);
 		});
 
 		if (this.pendingRenamePath === node.path) {

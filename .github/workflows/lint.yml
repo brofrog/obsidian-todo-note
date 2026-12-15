@@ -3,8 +3,12 @@ name: Node.js build
 on:
     push:
         branches: ['**']
+    workflow_dispatch:
     pull_request:
         branches: ['**']
+
+permissions:
+    contents: read
 
 jobs:
     build:
@@ -25,3 +29,28 @@ jobs:
             - run: npm ci
             - run: npm run build --if-present
             - run: npm run lint
+            - run: npm test
+            - name: Build installation ZIP
+              if: matrix.node-version == '24.x'
+              run: npm run package
+            - name: Upload Android-downloadable installation package
+              if: matrix.node-version == '24.x'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: todo-note-installation
+                  path: |
+                      main.js
+                      manifest.json
+                      styles.css
+                  if-no-files-found: error
+                  retention-days: 30
+            - name: Upload versioned ZIP and checksum
+              if: matrix.node-version == '24.x'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: todo-note-versioned-zip
+                  path: |
+                      dist/todo-note-*.zip
+                      dist/todo-note-*.zip.sha256
+                  if-no-files-found: error
+                  retention-days: 30

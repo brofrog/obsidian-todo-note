@@ -6,6 +6,8 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'dist',
+		'scripts',
+		'tests',
 		'esbuild.config.mjs',
 		'version-bump.mjs',
 		'versions.json',
