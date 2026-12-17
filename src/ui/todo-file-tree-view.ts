@@ -825,13 +825,6 @@ export class TodoFileTreeView extends ItemView {
 			selfEl.addClass('is-active');
 		}
 
-		const deleteDisabled = this.selfWritePaths.has(node.path) || isDeletingCompletedNote(this.app, node.file);
-		if (inScope) {
-			addCompletedNoteDeleteButton(selfEl, node.name, completed, deleteDisabled, async () => {
-				await this.deleteCompletedNote(node, selfEl);
-			});
-		}
-
 		const checkbox = selfEl.createEl('input', {
 			cls: 'todo-note-tree-checkbox',
 			type: 'checkbox',
@@ -847,6 +840,13 @@ export class TodoFileTreeView extends ItemView {
 		});
 		if (completed) {
 			titleEl.addClass(COMPLETED_TITLE_CLASS);
+		}
+
+		const deleteDisabled = this.selfWritePaths.has(node.path) || isDeletingCompletedNote(this.app, node.file);
+		if (inScope) {
+			addCompletedNoteDeleteButton(selfEl, node.name, completed, deleteDisabled, async () => {
+				await this.deleteCompletedNote(node, selfEl);
+			});
 		}
 
 		checkbox.addEventListener('click', (evt) => {

@@ -59,7 +59,7 @@ test('trash failure never falls back to permanent deletion and permits a later r
   assert.equal(calls, 2);
 });
 
-test('minus appears only for completed notes, with aligned slots and accessible label', () => {
+test('minus appears only for completed notes with no empty slot in incomplete rows', () => {
   const incompleteRow = new MockElement();
   assert.equal(addCompletedNoteDeleteButton(incompleteRow, 'a', false, false, async () => {}), null);
   const completeRow = new MockElement();
@@ -67,7 +67,8 @@ test('minus appears only for completed notes, with aligned slots and accessible 
   assert.equal(button.icon, 'minus');
   assert.equal(button.attrs.type, 'button');
   assert.ok(button.attrs['aria-label'].includes('a'));
-  assert.equal(completeRow.children[0].className, incompleteRow.children[0].className);
+  assert.equal(incompleteRow.children.length, 0);
+  assert.equal(completeRow.children[0], button);
 });
 
 test('delete button isolates touch, mouse and keyboard events and blocks repeated clicks', async () => {
@@ -103,12 +104,14 @@ function viewFixture(f, { path = f.file.path, complete = true, writing = false }
   return { view, node, row, refreshes: () => refreshes };
 }
 
-test('rendered minus is left of checkbox and moves its file to trash without opening the note', async () => {
+test('rendered minus follows the title while checkbox stays first, and deletes without opening', async () => {
   const f = fixture(); const v = viewFixture(f); let opens = 0;
   v.view.openNote = async () => { opens++; };
   const button = v.row.querySelector('.todo-note-delete-completed');
-  assert.ok(button); assert.equal(v.row.children[0].className, 'todo-note-delete-slot');
-  assert.ok(v.row.children[1].hasClass('todo-note-tree-checkbox'));
+  assert.ok(button);
+  assert.ok(v.row.children[0].hasClass('todo-note-tree-checkbox'));
+  assert.ok(v.row.children[1].hasClass('nav-file-title-content'));
+  assert.equal(v.row.children[2], button);
   button.fire('click'); await flush();
   assert.deepEqual(f.trashed, [f.file]); assert.equal(opens, 0); assert.equal(v.refreshes(), 1);
 });

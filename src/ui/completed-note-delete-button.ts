@@ -1,14 +1,13 @@
 import { Notice, setIcon } from 'obsidian';
 import { pluginT } from '../i18n';
 
-/** A shared slot keeps completed and incomplete checkboxes aligned. */
+/** Append the completed-note action after the title, without a left-hand slot. */
 export function addCompletedNoteDeleteButton(
 	row: HTMLElement, name: string, completed: boolean, disabled: boolean,
 	remove: () => Promise<void>,
 ): HTMLButtonElement | null {
-	const slot = row.createDiv({ cls: 'todo-note-delete-slot' });
 	if (!completed) return null;
-	const button = slot.createEl('button', {
+	const button = row.createEl('button', {
 		cls: 'todo-note-delete-completed clickable-icon',
 		attr: {
 			type: 'button',

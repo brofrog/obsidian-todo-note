@@ -102,19 +102,17 @@
 	margin-block-end: 12px;
 }
 
-/* Reserve the same horizontal space for every in-scope note. Absolute button
- * sizing follows the row; it cannot make completed rows taller. */
-.todo-note-tree .todo-note-delete-slot {
+/* Keep the action at the row end without moving the checkbox or increasing height. */
+.todo-note-tree .nav-file-title:has(> .todo-note-delete-completed) {
 	position: relative;
-	flex: 0 0 28px;
-	align-self: stretch;
-	margin-inline-end: 4px;
+	padding-inline-end: 40px;
 }
 
 .todo-note-tree .todo-note-delete-completed {
 	position: absolute;
-	inset: 0;
-	width: 100%;
+	inset-inline-end: 0;
+	top: 0;
+	width: 32px;
 	height: 100%;
 	min-width: 0;
 	min-height: 0;
@@ -131,6 +129,10 @@
 	color: var(--text-error);
 }
 
-.is-mobile .todo-note-tree .todo-note-delete-slot {
-	flex-basis: 36px;
+.is-mobile .todo-note-tree .todo-note-delete-completed {
+	width: 44px;
+}
+
+.is-mobile .todo-note-tree .nav-file-title:has(> .todo-note-delete-completed) {
+	padding-inline-end: 52px;
 }
