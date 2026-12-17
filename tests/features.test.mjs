@@ -218,7 +218,7 @@ test('unsafe filenames are rejected across mobile and desktop', () => {
 
 function viewFixture(settings = {}) {
   const view = Object.create(TodoFileTreeView.prototype);
-  Object.assign(view, { plugin: { settings: normalizeSettings(settings) }, app: { vault: { getName: () => 'Test' } }, expanded: new Set(), refreshTimer: null, treeRootEl: new MockElement(), activeFilePath: null, selectedFolderPath: null, pendingRenamePath: null, renameSession: null });
+  Object.assign(view, { plugin: { settings: normalizeSettings(settings) }, app: { vault: { getName: () => 'Test' } }, expanded: new Set(), selfWritePaths: new Set(), completionOverrides: new Map(), refreshTimer: null, treeRootEl: new MockElement(), activeFilePath: null, selectedFolderPath: null, pendingRenamePath: null, renameSession: null });
   return view;
 }
 

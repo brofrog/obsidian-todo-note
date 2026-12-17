@@ -8,9 +8,9 @@ A dedicated **todo note tree** for [Obsidian](https://obsidian.md): browse your 
 
 ## 1.1.0 开发分支升级
 
-新增第三方文件菜单兼容、文件夹“＋”按钮和三种新建标题输入方式。1.1.1 支持通过设置为所有文件夹及子文件夹显示加号。安卓下载、覆盖安装、设置、真机测试和回退步骤见 [中文升级说明](docs/安卓升级与验证.md)。
+新增第三方文件菜单兼容、文件夹“＋”按钮和三种新建标题输入方式。1.1.1 支持通过设置为所有文件夹及子文件夹显示加号；1.1.2 在已完成事项左侧显示“−”，点击将对应笔记移入回收站。安卓下载、覆盖安装、设置、真机测试和回退步骤见 [中文升级说明](docs/安卓升级与验证.md)。
 
-本地构建安装包：`npm ci && npm test && npm run lint && npm run package`，输出 `dist/todo-note-1.1.1.zip`。GitHub Actions 分支构建提供可下载的 `todo-note-installation` ZIP。
+本地构建安装包：`npm ci && npm test && npm run lint && npm run package`，输出 `dist/todo-note-1.1.2.zip`。GitHub Actions 分支构建提供可下载的 `todo-note-installation` ZIP。
 
 ## Background
 

@@ -23,6 +23,8 @@ import {
 	getTodoNoteTreeTitleLabel,
 } from '../constants';
 import { setNoteCompleted } from '../completion/frontmatter';
+import { isDeletingCompletedNote, trashCompletedNote } from '../completion/trash-completed-note';
+import { addCompletedNoteDeleteButton } from './completed-note-delete-button';
 import { buildVaultTodoTree } from '../tree/vault-tree';
 import type { SecondarySortRule, TreeFolderNode, TreeNode, TreeNoteNode } from '../types';
 import type TodoNotePlugin from '../main';
@@ -823,6 +825,13 @@ export class TodoFileTreeView extends ItemView {
 			selfEl.addClass('is-active');
 		}
 
+		const deleteDisabled = this.selfWritePaths.has(node.path) || isDeletingCompletedNote(this.app, node.file);
+		if (inScope) {
+			addCompletedNoteDeleteButton(selfEl, node.name, completed, deleteDisabled, async () => {
+				await this.deleteCompletedNote(node, selfEl);
+			});
+		}
+
 		const checkbox = selfEl.createEl('input', {
 			cls: 'todo-note-tree-checkbox',
 			type: 'checkbox',
@@ -830,7 +839,7 @@ export class TodoFileTreeView extends ItemView {
 		});
 		checkbox.checked = completed;
 		checkbox.hidden = !inScope;
-		checkbox.disabled = !inScope;
+		checkbox.disabled = !inScope || isDeletingCompletedNote(this.app, node.file);
 
 		const titleEl = selfEl.createDiv({
 			cls: 'tree-item-inner nav-file-title-content',
@@ -974,6 +983,30 @@ export class TodoFileTreeView extends ItemView {
 			}
 			finish(true);
 		});
+	}
+
+	private async deleteCompletedNote(node: TreeNoteNode, row: HTMLElement): Promise<void> {
+		const checkbox = row.querySelector<HTMLInputElement>('.todo-note-tree-checkbox');
+		if (checkbox) checkbox.disabled = true;
+		try {
+			const deleted = await trashCompletedNote(this.app, node.file, () =>
+				row.isConnected && !this.renameSession && !this.selfWritePaths.has(node.file.path) &&
+				showsCheckbox(node.file.path, this.plugin.settings.checkboxFolders) &&
+				(this.completionOverrides.get(node.file.path) ?? node.completed),
+			);
+			if (!deleted) return;
+			this.completionOverrides.delete(node.path);
+			if (this.activeFilePath === node.path) this.activeFilePath = null;
+			this.clearScheduledRefresh();
+			if (this.treeRootEl?.isConnected && !this.renameSession) this.renderTree();
+		} catch (error) {
+			new Notice(pluginT('Could not move note to trash: ', '无法将笔记移入回收站：') + String(error));
+			console.error('todo-note: trash completed note failed', error);
+		} finally {
+			if (checkbox && row.isConnected) {
+				checkbox.disabled = !showsCheckbox(node.file.path, this.plugin.settings.checkboxFolders);
+			}
+		}
 	}
 
 	private async applyCompletion(

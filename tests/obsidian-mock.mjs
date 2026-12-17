@@ -30,6 +30,15 @@ export class MockElement {
   select() { this.selected = true; }
   remove() { this.removed = true; }
   empty() { this.children = []; }
+  querySelector(selector) {
+    const matches = element => selector.startsWith('.') && element.hasClass(selector.slice(1));
+    for (const child of this.children) {
+      if (matches(child)) return child;
+      const nested = child.querySelector(selector);
+      if (nested) return nested;
+    }
+    return null;
+  }
   querySelectorAll() { return []; }
   scrollIntoView() {}
 }
