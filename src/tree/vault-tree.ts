@@ -1,3 +1,4 @@
+import { BIN } from '../trash/store';
 import { TFile, TFolder, type App } from 'obsidian';
 import type { SecondarySortRule, TreeFolderNode, TreeNode, TreeNoteNode } from '../types';
 import { isNoteCompleted } from '../completion/frontmatter';
@@ -19,7 +20,7 @@ function buildFolderNode(
 
 	for (const child of folder.children) {
 		if (child instanceof TFolder) {
-			if (isDotFolder(child.name)) {
+			if (child.path === BIN || isDotFolder(child.name)) {
 				continue;
 			}
 			children.push(buildFolderNode(app, child, rule, completionOverrides));

@@ -66,6 +66,7 @@ type InternalPluginsHost = App & {
 
 export interface NoteContextMenuHandlers {
 	onRename: (file: TFile) => void;
+	onDelete: () => void;
 }
 
 /**
@@ -189,7 +190,7 @@ export function showNoteContextMenu(
 		item
 			.setTitle(getMenuDeleteLabel())
 			.onClick(() => {
-				void deleteFile(app, file);
+				handlers.onDelete();
 			});
 	});
 
@@ -446,16 +447,6 @@ function isBookmarkActionTitle(title: string): boolean {
 		return false;
 	}
 	return t.includes('bookmark') || t.includes('书签') || t === '收藏';
-}
-
-async function deleteFile(app: App, file: TFile): Promise<void> {
-	try {
-		await app.fileManager.trashFile(file);
-	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		new Notice(`Could not delete note: ${message}`);
-		console.error('todo-note: delete note failed', err);
-	}
 }
 
 async function makeFileCopy(app: App, file: TFile): Promise<void> {

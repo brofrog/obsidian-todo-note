@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TFile, MockElement, Notice, setTestLanguage } from './obsidian-mock.mjs';
-import { trashCompletedNote, isDeletingCompletedNote } from '../src/completion/trash-completed-note.ts';
+import { trashNote, isDeletingNote } from '../src/trash/delete-note.ts';
 import { addCompletedNoteDeleteButton } from '../src/ui/completed-note-delete-button.ts';
 import { TodoFileTreeView } from '../src/ui/todo-file-tree-view.ts';
 import { normalizeSettings } from '../src/settings.ts';
+
+import { SwipeRows } from '../src/ui/swipe.ts';
+
+async function trashCompletedNote(app, file, allowed) {
+  return Boolean(await trashNote(app, file, allowed, app.trash, 'minus'));
+}
 
 function fixture() {
   const file = new TFile('待办/完成事项.md');
@@ -14,18 +20,18 @@ function fixture() {
   const app = {
     vault: { getAbstractFileByPath: () => current },
     metadataCache: { getFileCache: () => ({ frontmatter: { 'todo-note-completed': completed } }) },
-    fileManager: { trashFile: async target => { trashed.push(target); current = null; } },
+    trash: { archive: async target => { trashed.push(target); current = null; return {}; } },
   };
   return { app, file, trashed, replace: target => { current = target; }, complete: value => { completed = value; } };
 }
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-test('completed delete uses the public configured trash API for exactly the requested file', async () => {
+test('completed delete uses the shared archive for exactly the requested file', async () => {
   const f = fixture();
   assert.equal(await trashCompletedNote(f.app, f.file, () => true), true);
   assert.deepEqual(f.trashed, [f.file]);
-  assert.equal(isDeletingCompletedNote(f.app, f.file), false);
+  assert.equal(isDeletingNote(f.app, f.file), false);
 });
 
 test('incomplete, stale, replaced, or no-longer-allowed notes are never deleted', async () => {
@@ -41,20 +47,20 @@ test('incomplete, stale, replaced, or no-longer-allowed notes are never deleted'
 
 test('concurrent clicks from different tree views issue only one trash operation', async () => {
   const f = fixture(); let finish;
-  f.app.fileManager.trashFile = async target => { f.trashed.push(target); await new Promise(resolve => { finish = resolve; }); };
+  f.app.trash.archive = async target => { f.trashed.push(target); await new Promise(resolve => { finish = resolve; }); };
   const first = trashCompletedNote(f.app, f.file, () => true);
-  assert.equal(isDeletingCompletedNote(f.app, f.file), true);
+  assert.equal(isDeletingNote(f.app, f.file), true);
   assert.equal(await trashCompletedNote(f.app, f.file, () => true), false);
   assert.equal(f.trashed.length, 1);
   finish(); await first;
-  assert.equal(isDeletingCompletedNote(f.app, f.file), false);
+  assert.equal(isDeletingNote(f.app, f.file), false);
 });
 
 test('trash failure never falls back to permanent deletion and permits a later retry', async () => {
   const f = fixture(); let calls = 0;
-  f.app.fileManager.trashFile = async () => { calls++; throw Error('trash unavailable'); };
+  f.app.trash.archive = async () => { calls++; throw Error('trash unavailable'); };
   await assert.rejects(trashCompletedNote(f.app, f.file, () => true), /trash unavailable/);
-  assert.equal(isDeletingCompletedNote(f.app, f.file), false);
+  assert.equal(isDeletingNote(f.app, f.file), false);
   await assert.rejects(trashCompletedNote(f.app, f.file, () => true), /trash unavailable/);
   assert.equal(calls, 2);
 });
@@ -91,7 +97,7 @@ test('disabled pending-completion button does not delete a note', () => {
 function viewFixture(f, { path = f.file.path, complete = true, writing = false } = {}) {
   const view = Object.create(TodoFileTreeView.prototype);
   Object.assign(view, {
-    app: f.app, plugin: { settings: normalizeSettings(null) }, treeRootEl: new MockElement(),
+    app: f.app, swipes: new SwipeRows(), plugin: { trash: f.app.trash, settings: normalizeSettings({ showUndo: false }) }, treeRootEl: new MockElement(),
     selfWritePaths: new Set(writing ? [path] : []), completionOverrides: new Map(),
     activeFilePath: null, selectedFolderPath: null, pendingRenamePath: null,
     refreshTimer: null, renameSession: null,
@@ -133,7 +139,7 @@ test('stale button cannot trash a note after completion, scope or rename state c
 });
 
 test('failed delete keeps the row usable, restores checkbox and reports an error', async () => {
-  const f = fixture(); f.app.fileManager.trashFile = async () => { throw Error('denied'); };
+  const f = fixture(); f.app.trash.archive = async () => { throw Error('denied'); };
   const v = viewFixture(f); const previous = console.error; console.error = () => {};
   try {
     const button = v.row.querySelector('.todo-note-delete-completed');

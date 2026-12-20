@@ -1,3 +1,6 @@
+import { BIN, type Entry, type Method } from '../trash/store';
+import { TrashModal, requestRestore } from './trash-modal';
+import { SwipeRows } from './swipe';
 import {
 	ItemView,
 	Menu,
@@ -23,7 +26,7 @@ import {
 	getTodoNoteTreeTitleLabel,
 } from '../constants';
 import { setNoteCompleted } from '../completion/frontmatter';
-import { isDeletingCompletedNote, trashCompletedNote } from '../completion/trash-completed-note';
+import { isDeletingNote, trashNote } from '../trash/delete-note';
 import { addCompletedNoteDeleteButton } from './completed-note-delete-button';
 import { buildVaultTodoTree } from '../tree/vault-tree';
 import type { SecondarySortRule, TreeFolderNode, TreeNode, TreeNoteNode } from '../types';
@@ -43,6 +46,9 @@ const DEBOUNCE_MS = 200;
 const SELF_WRITE_SUPPRESS_MS = 400;
 
 export class TodoFileTreeView extends ItemView {
+	private swipes = new SwipeRows();
+	private undoEl?: HTMLElement;
+	private undoTimer?: number;
 	private readonly plugin: TodoNotePlugin;
 	private expanded = new Set<string>(['/']);
 	private refreshTimer: number | null = null;
@@ -98,6 +104,8 @@ export class TodoFileTreeView extends ItemView {
 			cls: 'nav-files-container todo-note-tree',
 		});
 		this.treeRootEl = this.navFilesContainerEl;
+		this.registerDomEvent(this.treeRootEl.ownerDocument, 'pointerdown', event => this.swipes.close(event.target), true);
+		this.registerDomEvent(this.treeRootEl, 'scroll', () => this.swipes.close());
 
 		this.setActiveFilePath(this.app.workspace.getActiveFile());
 		this.renderTree();
@@ -111,6 +119,8 @@ export class TodoFileTreeView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		this.swipes.close();
+		this.clearUndo();
 		if (this.refreshTimer !== null) {
 			window.clearTimeout(this.refreshTimer);
 			this.refreshTimer = null;
@@ -224,7 +234,7 @@ export class TodoFileTreeView extends ItemView {
 		const active = this.app.workspace.getActiveFile();
 		const parent = selected instanceof TFolder ? selected
 			: this.app.fileManager.getNewFileParent(active?.path ?? '');
-		await this.createNewNoteInFolder(parent);
+		await this.createNewNoteInFolder(parent.path === BIN ? this.app.vault.getRoot() : parent);
 	}
 
 	private async createNewFolder(): Promise<void> {
@@ -590,6 +600,7 @@ export class TodoFileTreeView extends ItemView {
 
 		const root = this.buildCurrentTree();
 		this.lastRoot = root;
+		this.swipes.close();
 		this.treeRootEl.empty();
 
 		if (root.children.length === 0) {
@@ -597,12 +608,16 @@ export class TodoFileTreeView extends ItemView {
 				cls: 'todo-note-tree-empty',
 				text: 'No notes yet',
 			});
-			scrollParent.scrollTop = scrollTop;
-			this.syncCollapseButton();
-			return;
 		}
 
 		this.renderChildren(this.treeRootEl, root.children);
+		if (this.plugin.settings.showTrash) {
+			const button = this.treeRootEl.createEl('button', { cls: 'todo-trash-entry clickable-icon' });
+			setIcon(button.createSpan(), 'trash-2');
+			const suffix = this.plugin.settings.showCount ? ' (' + this.plugin.trash.count() + ')' : '';
+			button.createSpan({ text: pluginT('Trash', '回收站') + suffix });
+			button.onclick = () => new TrashModal(this.app, this.plugin.trash).open();
+		}
 		scrollParent.scrollTop = scrollTop;
 		this.syncCollapseButton();
 	}
@@ -832,7 +847,7 @@ export class TodoFileTreeView extends ItemView {
 		});
 		checkbox.checked = completed;
 		checkbox.hidden = !inScope;
-		checkbox.disabled = !inScope || isDeletingCompletedNote(this.app, node.file);
+		checkbox.disabled = !inScope || isDeletingNote(this.app, node.file);
 
 		const titleEl = selfEl.createDiv({
 			cls: 'tree-item-inner nav-file-title-content',
@@ -842,11 +857,13 @@ export class TodoFileTreeView extends ItemView {
 			titleEl.addClass(COMPLETED_TITLE_CLASS);
 		}
 
-		const deleteDisabled = this.selfWritePaths.has(node.path) || isDeletingCompletedNote(this.app, node.file);
+		const deleteDisabled = this.selfWritePaths.has(node.path) || isDeletingNote(this.app, node.file);
 		if (inScope) {
 			addCompletedNoteDeleteButton(selfEl, node.name, completed, deleteDisabled, async () => {
-				await this.deleteCompletedNote(node, selfEl);
+				await this.deleteNote(node, selfEl, 'minus');
 			});
+		} else if (Platform.isMobile && this.plugin.settings.swipeEnabled && this.plugin.settings.recordDeletes) {
+			this.swipes.bind(selfEl, titleEl, this.plugin.settings, () => void this.deleteNote(node, selfEl, 'swipe'));
 		}
 
 		checkbox.addEventListener('click', (evt) => {
@@ -877,6 +894,7 @@ export class TodoFileTreeView extends ItemView {
 			this.syncActiveHighlight();
 			showNoteContextMenu(this.app, node.file, evt, {
 				onRename: (file) => this.requestNoteRename(file),
+				onDelete: () => void this.deleteNote(node, selfEl, 'menu'),
 			}, this.leaf);
 		});
 
@@ -985,23 +1003,52 @@ export class TodoFileTreeView extends ItemView {
 		});
 	}
 
-	private async deleteCompletedNote(node: TreeNoteNode, row: HTMLElement): Promise<void> {
+	private clearUndo(): void {
+		if (this.undoTimer !== undefined) window.clearTimeout(this.undoTimer);
+		this.undoEl?.remove();
+		this.undoEl = undefined;
+		this.undoTimer = undefined;
+	}
+
+	private offerUndo(name: string, entry: Entry): void {
+		this.clearUndo();
+		if (!this.plugin.settings.showUndo || !this.containerEl.isConnected) return;
+		const bar = this.containerEl.createDiv({ cls: 'todo-trash-undo', attr: { role: 'status' } });
+		this.undoEl = bar;
+		bar.createSpan({ text: pluginT(`Deleted “${name}”`, `已删除「${name}」`) });
+		bar.createEl('button', { text: pluginT('Undo', '撤销'), cls: 'mod-cta' }).onclick = () => {
+			this.clearUndo();
+			requestRestore(this.app, this.plugin.trash, [entry], () => this.scheduleRefresh());
+		};
+		this.undoTimer = window.setTimeout(() => this.clearUndo(), this.plugin.settings.undoSeconds * 1000);
+	}
+
+	private async deleteNote(node: TreeNoteNode, row: HTMLElement, method: Method): Promise<void> {
+		if (!this.plugin.settings.recordDeletes) {
+			new Notice(pluginT('Enable deletion history first.', '请先开启删除记录。'));
+			return;
+		}
+		if (!row.isConnected) return;
 		const checkbox = row.querySelector<HTMLInputElement>('.todo-note-tree-checkbox');
 		if (checkbox) checkbox.disabled = true;
 		try {
-			const deleted = await trashCompletedNote(this.app, node.file, () =>
-				row.isConnected && !this.renameSession && !this.selfWritePaths.has(node.file.path) &&
-				showsCheckbox(node.file.path, this.plugin.settings.checkboxFolders) &&
-				(this.completionOverrides.get(node.file.path) ?? node.completed),
-			);
+			const deleted = await trashNote(this.app, node.file, () => {
+				const settings = this.plugin.settings;
+				if (!settings.recordDeletes || this.renameSession || this.selfWritePaths.has(node.path) ||
+					node.path !== node.file.path) return false;
+				const inScope = showsCheckbox(node.path, settings.checkboxFolders);
+				if (method === 'swipe') return !inScope && settings.swipeEnabled;
+				return method === 'menu' || (inScope && (this.completionOverrides.get(node.path) ?? node.completed));
+			}, this.plugin.trash, method);
 			if (!deleted) return;
+			this.offerUndo(node.name, deleted);
 			this.completionOverrides.delete(node.path);
 			if (this.activeFilePath === node.path) this.activeFilePath = null;
 			this.clearScheduledRefresh();
 			if (this.treeRootEl?.isConnected && !this.renameSession) this.renderTree();
 		} catch (error) {
 			new Notice(pluginT('Could not move note to trash: ', '无法将笔记移入回收站：') + String(error));
-			console.error('todo-note: trash completed note failed', error);
+			console.error('todo-note: trash note failed', error);
 		} finally {
 			if (checkbox && row.isConnected) {
 				checkbox.disabled = !showsCheckbox(node.file.path, this.plugin.settings.checkboxFolders);

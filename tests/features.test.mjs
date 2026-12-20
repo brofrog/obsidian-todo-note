@@ -1,3 +1,4 @@
+import { SwipeRows } from '../src/ui/swipe.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Menu, MockElement, TFile, TFolder, Notice } from './obsidian-mock.mjs';
@@ -218,7 +219,7 @@ test('unsafe filenames are rejected across mobile and desktop', () => {
 
 function viewFixture(settings = {}) {
   const view = Object.create(TodoFileTreeView.prototype);
-  Object.assign(view, { plugin: { settings: normalizeSettings(settings) }, app: { vault: { getName: () => 'Test' } }, expanded: new Set(), selfWritePaths: new Set(), completionOverrides: new Map(), refreshTimer: null, treeRootEl: new MockElement(), activeFilePath: null, selectedFolderPath: null, pendingRenamePath: null, renameSession: null });
+  Object.assign(view, { swipes: new SwipeRows(), plugin: { settings: normalizeSettings(settings) }, app: { vault: { getName: () => 'Test' } }, expanded: new Set(), selfWritePaths: new Set(), completionOverrides: new Map(), refreshTimer: null, treeRootEl: new MockElement(), activeFilePath: null, selectedFolderPath: null, pendingRenamePath: null, renameSession: null });
   return view;
 }
 
@@ -317,4 +318,17 @@ test('all-folder buttons include arbitrary and nested folders; master off and se
   settings.quickCreateAllFolders = false;
   assert.equal(addFolderCreateButton(new MockElement(), '项目/子目录', settings, () => {}), null);
   assert.ok(addFolderCreateButton(new MockElement(), '待办', settings, () => {}));
+});
+
+test('only ordinary mobile notes with gestures and recording enabled have a swipe button', () => {
+  for (const [path, settings, expected] of [
+    ['待办/a.md', {}, false], ['待办/sub/b.md', {}, false], ['临时/c.md', {}, true],
+    ['临时/c.md', { swipeEnabled: false }, false], ['临时/c.md', { recordDeletes: false }, false],
+    ['临时/c.md', { checkboxFolders: null }, false],
+  ]) {
+    const view = viewFixture(settings);
+    const file = new TFile(path);
+    view.renderNote(view.treeRootEl, { kind: 'note', path, name:file.basename, file, completed:false });
+    assert.equal(!!view.treeRootEl.querySelector('.todo-swipe-delete'), expected);
+  }
 });

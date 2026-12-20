@@ -1,7 +1,26 @@
 import type { SecondarySortRule } from './types';
 import { SECONDARY_SORT_RULES } from './constants';
 
-export interface TodoNoteSettings {
+export const trashDefaults = {
+	swipeEnabled: true, revealPercent: 15, deletePercent: 65, vibrate: true,
+	showUndo: true, undoSeconds: 5, showTrash: true, showCount: true, recordDeletes: true,
+};
+
+function trashSettings(raw: Record<string, unknown>) {
+	const settings = { ...trashDefaults };
+	for (const key of ['swipeEnabled', 'vibrate', 'showUndo', 'showTrash', 'showCount', 'recordDeletes'] as const) {
+		if (typeof raw[key] === 'boolean') settings[key] = raw[key];
+	}
+	for (const [key, min, max] of [['revealPercent', 10, 40], ['deletePercent', 50, 90], ['undoSeconds', 2, 30]] as const) {
+		const value = raw[key];
+		if (typeof value === 'number' && Number.isFinite(value)) settings[key] = Math.min(max, Math.max(min, Math.round(value)));
+	}
+	return settings;
+}
+
+type TrashSettings = typeof trashDefaults;
+
+export interface TodoNoteSettings extends TrashSettings {
 	secondarySort: SecondarySortRule;
 	/** When true, reveal the active file in the Todo tree (default off). */
 	autoReveal: boolean;
@@ -16,6 +35,7 @@ export interface TodoNoteSettings {
 }
 
 export const DEFAULT_SETTINGS: TodoNoteSettings = {
+	...trashDefaults,
 	secondarySort: 'name-asc',
 	autoReveal: false,
 	quickCreateEnabled: true,
@@ -60,6 +80,7 @@ export function normalizeSettings(value: unknown): TodoNoteSettings {
 	}
 	return {
 		...raw,
+		...trashSettings(raw),
 		secondarySort: coerceSecondarySort(raw.secondarySort),
 		autoReveal: coerceAutoReveal(raw.autoReveal),
 		quickCreateEnabled: typeof raw.quickCreateEnabled === 'boolean' ? raw.quickCreateEnabled : true,

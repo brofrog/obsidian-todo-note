@@ -66,6 +66,35 @@ export class TodoNoteSettingTab extends PluginSettingTab {
 					await save();
 					this.display();
 				}));
+		new Setting(containerEl).setName(pluginT('Trash and gestures', '回收站与手势')).setHeading();
+		for (const [key, name, zh] of [
+			['recordDeletes', 'Record deletions in Todo Note Trash', '将删除记录保存到 Todo Note Trash'],
+			['swipeEnabled', 'Swipe right on notes without checkboxes', '无勾选框的笔记右滑删除'],
+			['vibrate', 'Vibrate at the delete threshold', '达到删除阈值时振动'],
+			['showUndo', 'Show undo after deletion', '删除后显示撤销'],
+			['showTrash', 'Show trash in the tree', '显示回收站入口'],
+			['showCount', 'Show trash count', '显示回收站数量'],
+		] as const) {
+			const setting = new Setting(containerEl).setName(pluginT(name, zh));
+			if (key === 'recordDeletes') setting.setDesc(pluginT(
+				'Stores notes and paths in a regular vault folder that sync tools can upload. Turning this off disables tree deletion.',
+				'笔记及原路径保存在普通仓库目录，可由同步工具上传。关闭后停用树内笔记删除。'));
+			setting.addToggle(toggle => toggle.setValue(settings[key]).onChange(async value => {
+				settings[key] = value;
+				await save();
+			}));
+		}
+		for (const [key, name, zh, min, max] of [
+			['revealPercent', 'Reveal delete button (%)', '显示删除按钮（%）', 10, 40],
+			['deletePercent', 'Delete on release (%)', '松手直接删除（%）', 50, 90],
+			['undoSeconds', 'Undo duration (seconds)', '撤销提示时长（秒）', 2, 30],
+		] as const) {
+			new Setting(containerEl).setName(pluginT(name, zh)).addSlider(slider =>
+				slider.setLimits(min, max, 1).setValue(settings[key]).setDynamicTooltip().onChange(async value => {
+					settings[key] = value;
+					await save();
+				}));
+		}
 		if (settings.newNoteMode !== 'command') return;
 		const commands = availableCreateCommands(this.app);
 		new Setting(containerEl)

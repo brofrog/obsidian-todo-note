@@ -1,3 +1,6 @@
+import { TrashStore } from './trash/store';
+import { TrashModal } from './ui/trash-modal';
+import { pluginT } from './i18n';
 import { Plugin } from 'obsidian';
 import {
 	COMMAND_OPEN_TODO_FILE_TREE,
@@ -16,7 +19,15 @@ import { TodoNoteSettingTab } from './ui/settings-tab';
 export default class TodoNotePlugin extends Plugin {
 	settings: TodoNoteSettings = { ...DEFAULT_SETTINGS };
 
+	trash!: TrashStore;
+
 	async onload() {
+		this.trash = new TrashStore(this.app.vault);
+		this.addCommand({
+			id: 'open-trash',
+			name: pluginT('Open trash', '打开回收站'),
+			callback: () => new TrashModal(this.app, this.trash).open(),
+		});
 		await this.loadSettings();
 		this.addSettingTab(new TodoNoteSettingTab(this.app, this));
 
