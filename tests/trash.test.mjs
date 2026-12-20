@@ -177,6 +177,31 @@ function gesture(swipes = new SwipeRows()) {
   return { row, start, move, end, calls: () => calls, button: row.querySelector('.todo-swipe-delete') };
 }
 
+test('swipe bin appears closed, opens at the threshold, closes on reversal and resets on cancel', () => {
+  const g = gesture();
+  const bin = () => g.row.querySelector('.todo-swipe-bin');
+  assert.equal(bin(), null);
+  g.start(); g.move(45);
+  const icon = bin();
+  assert.equal(icon.tag, 'svg');
+  assert.equal(icon.attrs['aria-hidden'], 'true');
+  assert.ok(icon.querySelector('.todo-swipe-lid'));
+  assert.equal(g.row.hasClass('todo-swipe-dragging'), true);
+  assert.equal(g.row.hasClass('todo-swipe-ready'), false);
+  g.move(65);
+  assert.equal(g.row.hasClass('todo-swipe-ready'), true);
+  g.move(55);
+  assert.equal(g.row.hasClass('todo-swipe-ready'), false);
+  g.row.fire('touchcancel');
+  assert.equal(g.row.hasClass('todo-swipe-dragging'), false);
+  g.start(); g.move(65); g.end(65);
+  assert.equal(bin(), icon);
+  assert.equal(g.row.children.filter(child => child.tag === 'svg').length, 1);
+  assert.equal(g.row.hasClass('todo-swipe-ready'), false);
+  assert.equal(g.row.hasClass('todo-swipe-dragging'), false);
+  assert.equal(g.calls(), 1);
+});
+
 test('only one short swipe opens; tapping delete once invokes exactly one callback', () => {
   const s = new SwipeRows(), a = gesture(s), b = gesture(s);
   a.start(); a.move(60); a.end(60);

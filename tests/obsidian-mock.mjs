@@ -10,6 +10,7 @@ export class MockElement {
     this.attrs = { ...opts.attr }; this.isConnected = true; this.hidden = false;
   }
   createEl(tag, opts) { const el = new MockElement(tag, opts, this); this.children.push(el); return el; }
+  createSvg(tag, opts) { return this.createEl(tag, opts); }
   createDiv(opts) { return this.createEl('div', opts); }
   addEventListener(type, callback) { const list = this.listeners.get(type) ?? []; list.push(callback); this.listeners.set(type, list); }
   fire(type, values = {}) {
@@ -18,7 +19,7 @@ export class MockElement {
     if (!event.stopped && this.parent) this.parent.fire(type, event);
     return event;
   }
-  addClass(cls) { this.className += ` ${cls}`; }
+  addClass(cls) { if (!this.hasClass(cls)) this.className += ` ${cls}`; }
   removeClass(cls) { this.className = this.className.replace(cls, ''); }
   hasClass(cls) { return this.className.split(' ').includes(cls); }
   toggleClass(cls, value) { if (value) this.addClass(cls); else this.removeClass(cls); }
