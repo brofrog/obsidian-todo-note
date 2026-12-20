@@ -1,8 +1,12 @@
 import type { SecondarySortRule } from './types';
 import { SECONDARY_SORT_RULES } from './constants';
 
+export const SWIPE_GAP = 5;
+export const MIN_DELETE_PERCENT = 25;
+
 export const trashDefaults = {
-	swipeEnabled: true, revealPercent: 15, deletePercent: 65, vibrate: true,
+	swipeThresholdVersion: 2,
+	swipeEnabled: true, revealPercent: 15, deletePercent: 32.5, vibrate: true,
 	showUndo: true, undoSeconds: 5, showTrash: true, showCount: true, recordDeletes: true,
 };
 
@@ -11,10 +15,18 @@ function trashSettings(raw: Record<string, unknown>) {
 	for (const key of ['swipeEnabled', 'vibrate', 'showUndo', 'showTrash', 'showCount', 'recordDeletes'] as const) {
 		if (typeof raw[key] === 'boolean') settings[key] = raw[key];
 	}
-	for (const [key, min, max] of [['revealPercent', 10, 40], ['deletePercent', 50, 90], ['undoSeconds', 2, 30]] as const) {
+	for (const [key, min, max] of [['revealPercent', 10, 40], ['undoSeconds', 2, 30]] as const) {
 		const value = raw[key];
 		if (typeof value === 'number' && Number.isFinite(value)) settings[key] = Math.min(max, Math.max(min, Math.round(value)));
 	}
+	// 1.2.0 saved its 65% default even when only unrelated settings changed.
+	// Keep explicit custom thresholds, including a later choice of 65%.
+	const value = raw.deletePercent;
+	const oldDefault = raw.swipeThresholdVersion === undefined && value === 65;
+	if (!oldDefault && typeof value === 'number' && Number.isFinite(value)) {
+		settings.deletePercent = Math.min(90, Math.max(MIN_DELETE_PERCENT, Math.round(value * 2) / 2));
+	}
+	settings.deletePercent = Math.max(settings.deletePercent, settings.revealPercent + SWIPE_GAP);
 	return settings;
 }
 

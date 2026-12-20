@@ -1,6 +1,6 @@
 import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import type TodoNotePlugin from '../main';
-import { folderPaths } from '../settings';
+import { folderPaths, MIN_DELETE_PERCENT, SWIPE_GAP } from '../settings';
 import { pluginT } from '../i18n';
 import { availableCreateCommands } from './external-create-command';
 
@@ -86,11 +86,15 @@ export class TodoNoteSettingTab extends PluginSettingTab {
 		}
 		for (const [key, name, zh, min, max] of [
 			['revealPercent', 'Reveal delete button (%)', '显示删除按钮（%）', 10, 40],
-			['deletePercent', 'Delete on release (%)', '松手直接删除（%）', 50, 90],
+			['deletePercent', 'Delete on release (%)', '松手直接删除（%）', MIN_DELETE_PERCENT, 90],
 			['undoSeconds', 'Undo duration (seconds)', '撤销提示时长（秒）', 2, 30],
 		] as const) {
 			new Setting(containerEl).setName(pluginT(name, zh)).addSlider(slider =>
-				slider.setLimits(min, max, 1).setValue(settings[key]).setDynamicTooltip().onChange(async value => {
+				slider.setLimits(min, max, key === 'deletePercent' ? 0.5 : 1).setValue(settings[key]).setDynamicTooltip().onChange(async value => {
+					// Keep a short-swipe range even when either slider is adjusted.
+					if (key === 'deletePercent') value = Math.max(value, settings.revealPercent + SWIPE_GAP);
+					if (key === 'revealPercent') value = Math.min(value, Math.floor(settings.deletePercent - SWIPE_GAP));
+					slider.setValue(value);
 					settings[key] = value;
 					await save();
 				}));

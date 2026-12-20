@@ -6,7 +6,7 @@ A dedicated **todo note tree** for [Obsidian](https://obsidian.md): browse your 
 
 **Repository:** [onefishmanx/obsidian-todo-note](https://github.com/onefishmanx/obsidian-todo-note)
 
-## 1.2.0 开发分支升级
+## 1.2.1 开发分支升级
 
 普通笔记可右滑删除。待办减号、右滑和树内笔记菜单删除共用可撤销的插件回收站。普通目录 `Todo Note Trash/` 保存笔记原文和路径历史，会被同步工具上传。安装前请阅读 [中文安装、同步与回退说明](docs/回收站与右滑.md)。
 
@@ -14,7 +14,7 @@ A dedicated **todo note tree** for [Obsidian](https://obsidian.md): browse your 
 
 新增第三方文件菜单兼容、文件夹“＋”按钮和三种新建标题输入方式。1.1.1 支持通过设置为所有文件夹及子文件夹显示加号；1.1.3 在已完成事项行的最右侧显示“−”，点击将对应笔记移入回收站。安卓下载、覆盖安装、设置、真机测试和回退步骤见 [中文升级说明](docs/安卓升级与验证.md)。
 
-本地构建安装包：`npm ci && npm test && npm run lint && npm run package`，输出 `dist/todo-note-1.2.0.zip`。GitHub Actions 分支构建提供可下载的 `todo-note-installation` ZIP。
+本地构建安装包：`npm ci && npm test && npm run lint && npm run package`，输出 `dist/todo-note-1.2.1.zip`。GitHub Actions 分支构建提供可下载的 `todo-note-installation` ZIP。
 
 ## Background
 

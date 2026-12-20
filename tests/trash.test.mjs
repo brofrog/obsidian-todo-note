@@ -145,13 +145,23 @@ test('rapid local deletes serialize, and stale permissions are checked after asy
   assert.equal(d.files.get('c.md').text, 'c');
 });
 
-test('15% and 65% boundaries use row width; invalid settings are bounded', () => {
+test('15% and 32.5% boundaries use row width; invalid settings are bounded', () => {
   const settings = normalizeSettings({});
-  assert.deepEqual([-20, 0, 53, 54, 233, 234, 360].map(x => outcome(x, 360, settings)),
+  assert.deepEqual([-20, 0, 53, 54, 116, 117, 360].map(x => outcome(x, 360, settings)),
     ['cancel', 'cancel', 'cancel', 'show', 'show', 'delete', 'delete']);
   assert.equal(outcome(200, 0, settings), 'cancel');
-  assert.equal(normalizeSettings({deletePercent: -3}).deletePercent, 50);
+  assert.equal(normalizeSettings({deletePercent: -3}).deletePercent, 25);
   assert.equal(normalizeSettings({revealPercent: 99}).revealPercent, 40);
+});
+
+test('saved 1.2.0 default is halved once and later user choices survive reload', () => {
+  const migrated = normalizeSettings({ deletePercent: 65, revealPercent: 15, checkboxFolders: ['01-待办'] });
+  assert.equal(migrated.deletePercent, 32.5);
+  assert.deepEqual(migrated.checkboxFolders, ['01-待办']);
+  assert.equal(normalizeSettings(JSON.parse(JSON.stringify(migrated))).deletePercent, 32.5);
+  assert.equal(normalizeSettings({ ...migrated, deletePercent: 65 }).deletePercent, 65);
+  assert.equal(normalizeSettings({ deletePercent: 55 }).deletePercent, 55);
+  assert.equal(normalizeSettings({ revealPercent: 40, deletePercent: 65 }).deletePercent, 45);
 });
 
 function gesture(swipes = new SwipeRows()) {
@@ -169,13 +179,24 @@ function gesture(swipes = new SwipeRows()) {
 
 test('only one short swipe opens; tapping delete once invokes exactly one callback', () => {
   const s = new SwipeRows(), a = gesture(s), b = gesture(s);
-  a.start(); a.move(80); a.end(80);
+  a.start(); a.move(60); a.end(60);
   assert.equal(a.button.hidden, false);
-  b.start(); b.move(70); b.end(70);
+  b.start(); b.move(64); b.end(64);
   assert.equal(a.button.hidden, true);
   assert.equal(b.calls(), 0);
   b.button.fire('click'); b.button.fire('click');
   assert.equal(b.calls(), 1);
+});
+
+test('at 65 px of a 200 px row deletion waits for release and reversing disarms it', () => {
+  const g = gesture();
+  g.start(); g.move(65);
+  assert.equal(g.calls(), 0);
+  g.move(64); g.end(64);
+  assert.equal(g.button.hidden, false);
+  assert.equal(g.calls(), 0);
+  g.start(); g.move(65); g.end(65);
+  assert.equal(g.calls(), 1);
 });
 
 test('long swipe commits on release only and can reverse or cancel', () => {
