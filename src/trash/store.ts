@@ -12,6 +12,11 @@ export interface Entry {
 	time: number;
 	method: Method;
 	restored?: number;
+	purged?: number;
+}
+
+function finished(entry?: Entry): boolean {
+	return entry?.restored !== undefined || entry?.purged !== undefined;
 }
 
 function receipt(id: string): string { return BIN + '/' + id + '.json'; }
@@ -29,6 +34,7 @@ function valid(value: unknown): value is Entry {
 		&& typeof e.original === 'string' && safeOriginal(e.original)
 		&& typeof e.time === 'number' && Number.isSafeInteger(e.time)
 		&& (e.restored === undefined || Number.isSafeInteger(e.restored))
+		&& (e.purged === undefined || Number.isSafeInteger(e.purged))
 		&& (e.method === 'minus' || e.method === 'menu' || e.method === 'swipe');
 }
 
@@ -46,6 +52,7 @@ export function parentOf(path: string): string {
 
 export class TrashStore {
 	private queue = Promise.resolve();
+	private listed = new WeakMap<Entry, { file: TFile; mtime: number; size: number }>();
 	constructor(private readonly vault: Vault) {}
 
 	private serialize<T>(action: () => Promise<T>): Promise<T> {
@@ -82,8 +89,8 @@ export class TrashStore {
 		await this.vault.process(index, raw => {
 			const rows = new Map(parseIndex(raw).map(row => [row.id, row]));
 			for (const entry of entries) {
-				// A late sync or repair must never regress a restored record.
-				if (!rows.get(entry.id)?.restored) rows.set(entry.id, entry);
+				// A late sync or repair must never reopen a finished record.
+				if (!finished(rows.get(entry.id))) rows.set(entry.id, entry);
 			}
 			return JSON.stringify([...rows.values()]);
 		});
@@ -106,7 +113,7 @@ export class TrashStore {
 		if (folder instanceof TFolder) {
 			for (const child of folder.children) {
 				if (child instanceof TFile && ID.test(child.basename) && child.path === receipt(child.basename)
-					&& !rows.get(child.basename)?.restored) ids.add(child.basename);
+					&& !finished(rows.get(child.basename))) ids.add(child.basename);
 			}
 		}
 		let pending = 0;
@@ -116,12 +123,14 @@ export class TrashStore {
 				const record = await this.readReceipt(id);
 				if (!record) { pending++; continue; }
 				if (row && row.original !== record.original) { damaged = true; pending++; continue; }
-				if (!row || (record.restored && !row.restored)) repairs.push(record);
-				if (record.restored || row?.restored) {
+				if (!row || (finished(record) && !finished(row))) repairs.push(record);
+				if (finished(record) || finished(row)) {
 					if (files.has(id)) pending++;
 					continue;
 				}
-				if (!files.has(id)) { pending++; continue; }
+				const file = this.vault.getAbstractFileByPath(record.path);
+				if (!(file instanceof TFile) || !files.has(id)) { pending++; continue; }
+				this.listed.set(record, { file, mtime: file.stat.mtime, size: file.stat.size });
 				entries.push(record);
 			} catch { damaged = true; pending++; }
 		}
@@ -162,7 +171,7 @@ export class TrashStore {
 			if (!valid(entry)) throw Error(t('Invalid path', '路径异常'));
 			const record = await this.readReceipt(entry.id);
 			const file = this.vault.getAbstractFileByPath(entry.path);
-			if (!record || record.original !== entry.original || record.restored || !(file instanceof TFile)) {
+			if (!record || record.original !== entry.original || finished(record) || !(file instanceof TFile)) {
 				throw Error(t('Already restored or still syncing', '已恢复或尚未同步完成'));
 			}
 			const index = this.vault.getAbstractFileByPath(INDEX);
@@ -170,7 +179,7 @@ export class TrashStore {
 				let rows: Entry[] = [];
 				const raw = await this.vault.read(index);
 				try { rows = parseIndex(raw); } catch { /* A valid receipt can recover a damaged index. */ }
-				if (rows.some(row => row.id === entry.id && (row.restored || row.original !== entry.original))) {
+				if (rows.some(row => row.id === entry.id && (finished(row) || row.original !== entry.original))) {
 					throw Error(t('Conflicting record. Sync and refresh.', '记录有冲突，请同步后刷新。'));
 				}
 			}
@@ -192,17 +201,42 @@ export class TrashStore {
 				throw Error(t('Conflict, no overwrite: ', '文件冲突，未覆盖：') + entry.original);
 			}
 			await this.vault.rename(file, entry.original);
-			const restored = { ...record, restored: Date.now() };
-			try {
-				const meta = this.vault.getAbstractFileByPath(receipt(entry.id));
-				if (!(meta instanceof TFile)) return false;
-				await this.vault.modify(meta, JSON.stringify(restored));
-				await this.merge([restored]);
-				return true;
-			} catch {
-				// The note is already safe. Never retry or undo a successful move.
-				return false;
-			}
+			return this.finish({ ...record, restored: Date.now() });
 		});
+	}
+
+	/** Only a confirmed, still-current archive payload may be permanently removed. */
+	purge(entry: Entry): Promise<boolean> {
+		return this.serialize(async () => {
+			const snapshot = this.listed.get(entry);
+			const changed = t('Trash changed. Refresh and select again.', '回收站已变化，请刷新后重新选择。');
+			if (!snapshot || !valid(entry) || finished(entry)) throw Error(changed);
+			const index = this.vault.getAbstractFileByPath(INDEX);
+			if (!(index instanceof TFile)) throw Error(changed);
+			const matches = parseIndex(await this.vault.read(index)).filter(row => row.id === entry.id);
+			const record = await this.readReceipt(entry.id);
+			const current = (row?: Entry | null) => row && !finished(row) && row.original === entry.original
+				&& row.time === entry.time && row.method === entry.method && row.path === entry.path;
+			const { file, mtime, size } = snapshot;
+			if (matches.length !== 1 || !current(matches[0]) || !current(record)
+				|| file.path !== payload(entry.id) || this.vault.getAbstractFileByPath(entry.path) !== file
+				|| file.stat.mtime !== mtime || file.stat.size !== size) throw Error(changed);
+			await this.vault.delete(file);
+			this.listed.delete(entry);
+			return this.finish({ ...entry, purged: Date.now() });
+		});
+	}
+
+	private async finish(entry: Entry): Promise<boolean> {
+		// The payload has already moved or been removed. Report metadata failures separately.
+		try {
+			const meta = this.vault.getAbstractFileByPath(receipt(entry.id));
+			if (!(meta instanceof TFile)) return false;
+			await this.vault.modify(meta, JSON.stringify(entry));
+			await this.merge([entry]);
+			return true;
+		} catch {
+			return false;
+		}
 	}
 }

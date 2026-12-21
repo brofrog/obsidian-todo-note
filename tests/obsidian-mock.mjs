@@ -5,7 +5,7 @@ export const setTestLanguage = value => { language = value; };
 export const setIcon = (element, icon) => { element.icon = icon; };
 export class MockElement {
   constructor(tag = 'div', opts = {}, parent = null) {
-    this.tag = tag; this.opts = opts; this.parent = parent; this.children = [];
+    this.ownerDocument = parent?.ownerDocument; this.tag = tag; this.opts = opts; this.parent = parent; this.children = [];
     this.textContent = opts.text ?? ''; this.listeners = new Map(); this.className = opts.cls ?? '';
     this.attrs = { ...opts.attr }; this.isConnected = true; this.hidden = false;
   }
@@ -87,7 +87,7 @@ export class Modal {
   contentEl = new MockElement();
   constructor(app) { this.app = app; }
   setTitle() {}
-  open() { this.opened = true; this.onOpen(); }
+  open() { Modal.last = this; this.opened = true; this.onOpen(); }
   close() { this.closed = true; this.onClose(); }
 }
 export class Setting {

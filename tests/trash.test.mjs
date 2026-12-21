@@ -13,6 +13,7 @@ function device() {
     assert.ok(!files.has(path), 'no overwrites: ' + path);
     const file = content === undefined ? new TFolder(path) : new TFile(path);
     if (path.endsWith('.json')) { file.extension = 'json'; file.basename = file.name.slice(0,-5); }
+    file.stat = { mtime: 1, size: content?.length ?? 0 };
     file.text = content;
     file.parent = files.get(path.split('/').slice(0,-1).join('/')) ?? root;
     file.parent.children.push(file);
@@ -34,6 +35,7 @@ function device() {
     read: async file => file.text,
     modify: async (file, text) => { file.text = text; },
     process: async (file, fn) => { file.text = fn(file.text); },
+    delete: async file => { take(file.path); },
     rename: async (file, path) => {
       assert.ok(!files.has(path));
       put(path, take(file.path));
@@ -277,4 +279,71 @@ test('cross-platform case collisions block restore and nested recreation require
   const nested = await d.archive('C/D/note.md');
   await d.store.restore(nested, true);
   assert.ok(d.files.has('C/D'));
+});
+
+test('purge removes only the selected archive, retaining same-name notes and history', async () => {
+  const d = device();
+  const first = await d.archive('a.md', 'first');
+  const second = await d.archive('a.md', 'second');
+  d.put('a.md', 'live');
+  const target = (await d.store.list()).entries.find(e => e.id === first.id);
+  assert.equal(await d.store.purge(target), true);
+  assert.equal(d.files.has(first.path), false);
+  assert.equal(d.files.get('a.md').text, 'live');
+  assert.equal(d.files.get(second.path).text, 'second');
+  assert.ok(JSON.parse(d.files.get(index).text).find(e => e.id === first.id).purged);
+  assert.deepEqual((await d.store.list()).entries, [second]);
+  await assert.rejects(d.store.purge(target));
+  await assert.rejects(d.store.restore(target));
+});
+
+test('permanent removal rejects replaced, modified, restored and conflicting items', async () => {
+  for (const change of [
+    (d, e) => { d.take(e.path); d.put(e.path, 'other'); },
+    (d, e) => { d.files.get(e.path).stat.mtime++; },
+    (d, e) => { d.files.get(e.path).stat.size++; },
+    (d, e) => { d.take(e.path.replace('.md','.json')); },
+    (d, e) => { d.files.get(index).text = JSON.stringify([{...e,restored:1}]); },
+    (d, e) => { d.files.get(index).text = JSON.stringify([{...e,original:'other.md'}]); },
+    (d, e) => { d.files.get(index).text = 'broken'; },
+    (d, e) => { d.files.get(index).text = '[]'; },
+    (d, e) => { d.files.get(e.path.replace('.md','.json')).text = JSON.stringify({...e,purged:1}); },
+  ]) {
+    const d = device();
+    await d.archive('a.md');
+    const [e] = (await d.store.list()).entries;
+    change(d, e);
+    await assert.rejects(d.store.purge(e));
+    assert.ok(d.files.has(e.path));
+  }
+});
+
+test('a delayed payload after purge cannot be restored or automatically deleted by sync', async () => {
+  const d = device();
+  await d.archive('a.md');
+  const [e] = (await d.store.list()).entries;
+  const old = d.files.get(index).text;
+  await d.store.purge(e);
+  d.files.get(index).text = old;
+  d.put(e.path, 'late sync');
+  const result = await d.store.list();
+  assert.equal(result.pending, 1);
+  assert.equal(result.entries.length, 0);
+  await assert.rejects(d.store.restore(e));
+  assert.ok(d.files.has(e.path));
+  assert.ok(JSON.parse(d.files.get(index).text)[0].purged);
+});
+
+test('failed purge remains retriable, and restore wins if enqueued first', async () => {
+  const d = device();
+  await d.archive('a.md');
+  const [e] = (await d.store.list()).entries;
+  d.vault.delete = async () => { throw Error('denied'); };
+  await assert.rejects(d.store.purge(e), /denied/);
+  assert.equal((await d.store.list()).entries.length, 1);
+  const restore = d.store.restore(e);
+  const purge = d.store.purge(e);
+  assert.equal(await restore, true);
+  await assert.rejects(purge, /Refresh/);
+  assert.equal(d.files.get('a.md').text, 'body');
 });
