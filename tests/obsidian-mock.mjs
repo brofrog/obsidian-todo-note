@@ -12,6 +12,7 @@ export class MockElement {
   createEl(tag, opts) { const el = new MockElement(tag, opts, this); this.children.push(el); return el; }
   createSvg(tag, opts) { return this.createEl(tag, opts); }
   createDiv(opts) { return this.createEl('div', opts); }
+  createSpan(opts) { return this.createEl('span', opts); }
   addEventListener(type, callback) { const list = this.listeners.get(type) ?? []; list.push(callback); this.listeners.set(type, list); }
   fire(type, values = {}) {
     const event = { ...values, stopped: false, prevented: false, stopPropagation() { this.stopped = true; }, preventDefault() { this.prevented = true; } };

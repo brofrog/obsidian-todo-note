@@ -235,7 +235,7 @@
 	color: var(--text-muted);
 }
 
-.todo-trash-undo {
+.workspace-leaf-content[data-type='todo-note-file-tree'] > .todo-trash-undo {
 	position: absolute;
 	inset-inline: 10px;
 	bottom: calc(12px + var(--safe-area-inset-bottom, 0px));
@@ -243,15 +243,26 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: 8px;
+	height: auto;
+	min-height: 0;
 	background: var(--background-primary);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
-	padding: 10px;
+	padding: 4px 10px;
 	box-shadow: var(--shadow-s);
 }
 
-.todo-trash-undo span {
-	overflow: hidden;
+.todo-trash-undo > span {
+	min-width: 0;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	max-height: 35vh;
+	overflow-y: auto;
+}
+
+.todo-trash-undo > button {
+	flex: none;
 	white-space: nowrap;
-	text-overflow: ellipsis;
+	margin: 0;
 }

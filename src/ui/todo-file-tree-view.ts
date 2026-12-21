@@ -1012,8 +1012,10 @@ export class TodoFileTreeView extends ItemView {
 
 	private offerUndo(name: string, entry: Entry): void {
 		this.clearUndo();
-		if (!this.plugin.settings.showUndo || !this.containerEl.isConnected) return;
+		if (!this.plugin.settings.showUndo || !this.treeRootEl?.isConnected) return;
 		const bar = this.containerEl.createDiv({ cls: 'todo-trash-undo', attr: { role: 'status' } });
+		// Keep mobile sidebar bottom padding on the last child (the scrollable tree).
+		this.treeRootEl.before(bar);
 		this.undoEl = bar;
 		bar.createSpan({ text: pluginT(`Deleted “${name}”`, `已删除「${name}」`) });
 		bar.createEl('button', { text: pluginT('Undo', '撤销'), cls: 'mod-cta' }).onclick = () => {

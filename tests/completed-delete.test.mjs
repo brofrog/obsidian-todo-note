@@ -168,3 +168,27 @@ test('unexpected button callback rejection is contained and restores the button'
     assert.ok(Notice.messages.at(-1).includes('callback failed'));
   } finally { console.error = previous; }
 });
+
+test('undo leaves the scrolling tree last for mobile bottom padding and keeps its full label', (t) => {
+  const { view } = viewFixture(fixture());
+  const container = new MockElement();
+  view.containerEl = container;
+  view.treeRootEl = container.createDiv();
+  view.treeRootEl.before = element => {
+    container.children.splice(container.children.indexOf(element), 1);
+    container.children.splice(container.children.indexOf(view.treeRootEl), 0, element);
+  };
+  view.plugin.settings.showUndo = true;
+  const previous = globalThis.window;
+  globalThis.window = { setTimeout: (callback, ms) => { assert.equal(ms, 5000); return 1; }, clearTimeout() {} };
+  t.after(() => { globalThis.window = previous; });
+  const title = '01 轴瓦确认'.repeat(10);
+  view.offerUndo(title, {});
+  assert.equal(container.children.at(-1), view.treeRootEl);
+  assert.equal(container.children[0], view.undoEl);
+  assert.equal(view.undoEl.children[0].textContent, 'Deleted “' + title + '”');
+  assert.equal(view.undoEl.children[1].textContent, 'Undo');
+  const bar = view.undoEl;
+  view.clearUndo();
+  assert.equal(bar.removed, true);
+});
