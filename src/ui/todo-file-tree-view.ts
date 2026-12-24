@@ -1,3 +1,4 @@
+import { trackUndoPosition } from './undo-position';
 import { BIN, type Entry, type Method } from '../trash/store';
 import { TrashModal, requestRestore } from './trash-modal';
 import { SwipeRows } from './swipe';
@@ -49,6 +50,8 @@ export class TodoFileTreeView extends ItemView {
 	private swipes = new SwipeRows();
 	private undoEl?: HTMLElement;
 	private undoTimer?: number;
+	private stopUndoPosition?: () => void;
+	private titleRequest?: AbortController;
 	private readonly plugin: TodoNotePlugin;
 	private expanded = new Set<string>(['/']);
 	private refreshTimer: number | null = null;
@@ -119,6 +122,7 @@ export class TodoFileTreeView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		this.titleRequest?.abort();
 		this.swipes.close();
 		this.clearUndo();
 		if (this.refreshTimer !== null) {
@@ -267,13 +271,17 @@ export class TodoFileTreeView extends ItemView {
 		if (this.creatingNote) return;
 		this.creatingNote = true;
 		this.clearScheduledRefresh();
+		const request = new AbortController();
+		this.titleRequest = request;
 		try {
-			const { file, titleFocused } = await createNoteInFolder(this.app, parent, name);
+			const { file, titleFocused } = await createNoteInFolder(this.app, parent, name, request.signal);
+			if (request.signal.aborted || titleFocused === undefined) return;
 			this.activeFilePath = file.path;
 			if (name === undefined && !titleFocused) {
 				new Notice(pluginT('Note created. Tap its title to rename, or use “Enter title before creating” in Todo Note settings.', '笔记已创建。请点按标题重命名，或在 Todo Note 设置中改用“先输入标题再创建”。'));
 			}
 		} finally {
+			this.titleRequest = undefined;
 			this.creatingNote = false;
 			this.clearScheduledRefresh();
 			// Preserve folder expansion state, including when + is tapped.
@@ -1004,6 +1012,8 @@ export class TodoFileTreeView extends ItemView {
 	}
 
 	private clearUndo(): void {
+		this.stopUndoPosition?.();
+		this.stopUndoPosition = undefined;
 		if (this.undoTimer !== undefined) window.clearTimeout(this.undoTimer);
 		this.undoEl?.remove();
 		this.undoEl = undefined;
@@ -1022,6 +1032,10 @@ export class TodoFileTreeView extends ItemView {
 			this.clearUndo();
 			requestRestore(this.app, this.plugin.trash, [entry], () => this.scheduleRefresh());
 		};
+		if (Platform.isMobile && bar.ownerDocument?.defaultView) {
+			bar.addClass('todo-undo-mobile');
+			this.stopUndoPosition = trackUndoPosition(bar, this.treeRootEl, this.navHeaderEl);
+		}
 		this.undoTimer = window.setTimeout(() => this.clearUndo(), this.plugin.settings.undoSeconds * 1000);
 	}
 

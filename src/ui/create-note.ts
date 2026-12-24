@@ -1,10 +1,10 @@
 import { type App, type TFolder } from 'obsidian';
 import { nextUntitledNotePath } from './create-untitled-note';
 import { validNoteName } from './note-name-modal';
-import { focusNoteTitle } from './focus-note-title';
+import { focusOpenedTitle } from './focus-note-title';
 
 /** Only creates a new file: never modifies or overwrites an existing note. */
-export async function createNoteInFolder(app: App, parent: TFolder, name?: string) {
+export async function createNoteInFolder(app: App, parent: TFolder, name?: string, signal?: AbortSignal) {
 	const prefix = parent.isRoot() ? '' : `${parent.path}/`;
 	if (name !== undefined && !validNoteName(name)) throw new Error('Invalid note title');
 	const path = name === undefined ? nextUntitledNotePath(parent) : `${prefix}${name}.md`;
@@ -21,5 +21,5 @@ export async function createNoteInFolder(app: App, parent: TFolder, name?: strin
 		// Creation already succeeded. Never retry creation or delete the file.
 		throw new Error(`Note created at ${file.path}, but could not open it / 笔记已创建但无法打开：${String(error)}`);
 	}
-	return { file, titleFocused: name === undefined ? focusNoteTitle(leaf, file) : false };
+	return { file, titleFocused: name === undefined ? await focusOpenedTitle(app, leaf, file, signal) : false };
 }

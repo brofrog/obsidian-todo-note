@@ -338,3 +338,15 @@
 	white-space: nowrap;
 	margin: 0;
 }
+
+/* Obsidian 1.16 can draw native navigation outside the WebView. A higher
+   z-index cannot cover it. Avoid counting keyboard-sized safe insets twice. */
+.workspace-leaf-content[data-type='todo-note-file-tree'] > .todo-trash-undo.todo-undo-mobile {
+	--todo-controls: calc(clamp(64px, var(--mobile-toolbar-height, 64px), 100px) + clamp(0px, var(--safe-area-inset-bottom, 0px), 32px));
+	--todo-clearance: max(0px, calc(var(--todo-viewport-inset, 0px) + var(--todo-controls) - var(--todo-tree-inset, 0px)));
+	bottom: calc(var(--todo-tree-inset, 0px) + 8px + min(var(--todo-clearance), max(0px, var(--todo-visible-height, 100vh) - 80px)));
+}
+
+.todo-trash-undo.todo-undo-mobile > span {
+	max-height: min(30vh, max(44px, var(--todo-visible-height, 100vh) - 168px));
+}
